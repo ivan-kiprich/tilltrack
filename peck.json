@@ -12,7 +12,9 @@
             "utils",
             "ssr",
             "tsconfig",
-            "tooltip"
+            "tooltip",
+            "pnpm",
+            "sonner"
         ],
         "paths": []
     }

@@ -66,6 +66,24 @@
         "lint:check": [
             "pint --parallel --test"
         ],
+        "test:type-coverage" : [
+            "pest --type-coverage"
+        ],
+        "test:coverage": [
+            "pest --parallel --coverage"
+        ],
+        "test:peck": [
+            "peck"
+        ],
+        "test:types": [
+            "phpstan"
+        ],
+        "test:unit": [
+            "pest --parallel"
+        ],
+        "test:refactor": [
+            "rector"
+        ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
@@ -74,6 +92,14 @@
         ],
         "types:check": [
             "phpstan analyse"
+        ],
+        "testex": [
+            "@lint:check",
+            "@test:peck",
+            "@test:refactor",
+            "@test:type-coverage",
+            "@test:coverage",
+            "@test:types"
         ],
         "test": [
             "@php artisan config:clear --ansi",
