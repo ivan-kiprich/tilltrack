@@ -32,4 +32,9 @@ Staff can record sales but should not see profit or edit prices
 Laravel
 Filament
 MySQL 
+Spatie laravel permission 
+spatie laravel activity log
+spatie/simple-excel
+laraveldaily/filacheck
+
 It should work well on both laptop and mobile browser, since I'll mostly use it at the counter on my phone.
