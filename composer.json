@@ -95,7 +95,7 @@
             "phpstan analyse"
         ],
         "testex": [
-            "@lint:check",
+            "@lint",
             "@test:peck",
             "@test:refactor",
             "@test:type-coverage",
