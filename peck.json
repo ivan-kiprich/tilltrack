@@ -1,0 +1,19 @@
+{
+    "preset": "laravel",
+    "ignore": {
+        "words": [
+            "php",
+            "filesystems",
+            "auth",
+            "eslint",
+            "js",
+            "nav",
+            "dropdown",
+            "utils",
+            "ssr",
+            "tsconfig",
+            "tooltip"
+        ],
+        "paths": []
+    }
+}
