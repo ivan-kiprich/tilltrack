@@ -14,7 +14,8 @@
             "tsconfig",
             "tooltip",
             "pnpm",
-            "sonner"
+            "sonner",
+            "devtools"
         ],
         "paths": []
     }
