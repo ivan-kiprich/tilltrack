@@ -50,7 +50,7 @@ Models, migrations, factories, enums and seeders for all stories. **Every table 
 - No tables named `users` (extend it instead), `jobs`, `imports`, `exports`, `settings` (taken by spatie/laravel-settings), `notifications`, `media`
 - No file uploads are required by the stories, so `spatie/laravel-medialibrary` is **not** needed. Import files are processed once and not kept.
 
-### Phase 1.1: PHP Enums ⬜
+### Phase 1.1: PHP Enums ✅
 Create in `app/Enums/` (TitleCase keys, string-backed, with a `label()` method):
 
 | Enum | Values |
