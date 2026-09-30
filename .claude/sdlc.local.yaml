@@ -1,0 +1,50 @@
+# Project-local overrides for the sdlc pipeline (/sdlc:start).
+# See ~/.claude/plugins/cache/sdlc-marketplace/sdlc/*/skills/pipeline-orchestrator/SKILL.md, step 1b.
+
+extra_phase_prompts:
+  development: |
+    Follow AGENTS.md and any rule files in .ai/rules (when that directory exists).
+    Enums live in app/Enums: string-backed, TitleCase cases, with a label() method.
+
+  qa: |
+    ## Project QA workflow
+
+    Before starting, list the files in scope: every new or modified file under app/
+    (`git diff --name-only <base>...HEAD` plus `git status --porcelain` for uncommitted
+    and untracked files). Call this list CHANGED_FILES and use it in every step below.
+
+    ### Step 1: Pre-checks (before writing any test)
+    Run these in order, and fix every reported problem before you write tests:
+    1. `composer lint`: Pint formatting. It rewrites files in place, so include
+       its changes in your report.
+    2. `composer test:peck`: spelling check. Fix typos in code, comments and
+       messages. Add a word to peck's ignore list only if it is a real
+       domain term.
+    3. `composer test:refactor`: Rector. It rewrites files in place. Re-run
+       `composer lint` if Rector changed anything.
+
+    ### Step 2: Write the tests
+    - Follow the `testing-best-practices` skill and the Pest conventions in AGENTS.md.
+    - Put enum and other pure-logic tests in tests/Unit (one dataset per enum), and
+      put everything reachable through a request, or that uses the database, in tests/Feature.
+    - Run the narrowest set of tests with `php artisan test --compact <path>` until they pass.
+
+    ### Step 3: Quality gates (only after all tests pass)
+    Run these in order:
+    1. `composer test:type-coverage`: every file in CHANGED_FILES must have 100% type
+       coverage. Add the missing parameter, return and property types, including
+       on test closures (`function (): void`).
+    2. `composer test:coverage`: find each file in CHANGED_FILES in the per-file
+       report. Each one must be at 100% line coverage. If a file isn't, add tests for the
+       uncovered lines. If a line genuinely can't be reached, list it with the reason in
+       your report instead of lowering the bar.
+    3. `composer test:types`: PHPStan (Larastan) must report 0 errors. Fix the code
+       instead of adding ignores or baseline entries.
+
+    If you change code while fixing a gate, re-run `composer lint` and the affected tests,
+    then repeat the gate. These fixes count toward your 3-attempt cap.
+
+    ### Report
+    End with a table of every command above and its result (pass/fail, plus key numbers:
+    tests/assertions, total coverage %, type coverage %, PHPStan errors). Then list each
+    file in CHANGED_FILES with its line coverage and type coverage.
