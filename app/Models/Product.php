@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $category_id
+ * @property string $name
+ * @property string|null $sku
+ * @property string $purchase_price
+ * @property string $selling_price
+ * @property int $quantity
+ * @property int|null $low_stock_threshold
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Category $category
+ */
+#[Fillable(['category_id', 'name', 'sku', 'purchase_price', 'selling_price', 'low_stock_threshold'])]
+final class Product extends Model
+{
+    /** @use HasFactory<ProductFactory> */
+    use HasFactory;
+
+    use SoftDeletes;
+
+    /**
+     * Default attribute values, mirroring the database defaults.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'quantity' => 0,
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'category_id' => 'integer',
+            'purchase_price' => 'decimal:2',
+            'selling_price' => 'decimal:2',
+            'quantity' => 'integer',
+            'low_stock_threshold' => 'integer',
+        ];
+    }
+
+    /**
+     * Trim the product name on write.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value): string => mb_trim($value),
+        );
+    }
+
+    /**
+     * Trim the SKU on write and store a blank SKU as null.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function sku(): Attribute
+    {
+        return Attribute::make(
+            set: function (?string $value): ?string {
+                if ($value === null) {
+                    return null;
+                }
+
+                $value = mb_trim($value);
+
+                return $value === '' ? null : $value;
+            },
+        );
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * The shop-wide low-stock threshold, read fresh on every call.
+     *
+     * This is the single reader of the config key. Phase 1.7 rewires this
+     * method to ShopSettings::low_stock_threshold.
+     */
+    public static function globalLowStockThreshold(): int
+    {
+        return config()->integer('app.low_stock_threshold', 5);
+    }
+
+    /**
+     * The product's own threshold when set (0 is a real value), otherwise the global one.
+     */
+    public function effectiveLowStockThreshold(): int
+    {
+        return $this->low_stock_threshold ?? self::globalLowStockThreshold();
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return $this->quantity === 0;
+    }
+
+    public function isLowStock(): bool
+    {
+        return $this->quantity > 0 && $this->quantity <= $this->effectiveLowStockThreshold();
+    }
+
+    /**
+     * Limit the query to products that are in stock but at or below their threshold.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function lowStock(Builder $query): void
+    {
+        $quantity = $query->qualifyColumn('quantity');
+        $threshold = $query->qualifyColumn('low_stock_threshold');
+        $global = self::globalLowStockThreshold();
+
+        $query->where(function (Builder $query) use ($quantity, $threshold, $global): void {
+            $query->where($quantity, '>', 0)
+                ->where(function (Builder $query) use ($quantity, $threshold, $global): void {
+                    $query->whereColumn($quantity, '<=', $threshold)
+                        ->orWhere(function (Builder $query) use ($quantity, $threshold, $global): void {
+                            $query->whereNull($threshold)->where($quantity, '<=', $global);
+                        });
+                });
+        });
+    }
+
+    /**
+     * Limit the query to products with no stock left.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function outOfStock(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('quantity'), 0);
+    }
+}

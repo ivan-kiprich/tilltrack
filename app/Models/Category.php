@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Category|null $parent
  * @property-read Collection<int, Category> $children
+ * @property-read Collection<int, Product> $products
  */
 #[Fillable(['name', 'parent_id'])]
 final class Category extends Model
@@ -90,6 +91,14 @@ final class Category extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
     }
 
     /**

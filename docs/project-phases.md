@@ -97,7 +97,7 @@ Model `Category`:
 
 Factory: unique names; states `root()`, `childOf(Category)`
 
-### Phase 1.4: Products ⬜
+### Phase 1.4: Products ✅
 Table `products`:
 
 | Column | Type | Notes |
@@ -115,11 +115,14 @@ Table `products`:
 
 Model `Product`:
 - `SoftDeletes`
-- `belongsTo` Category; `hasMany` StockMovement and SaleItem
+- `belongsTo` Category (`hasMany` StockMovement is added in 1.5, `hasMany` SaleItem in 1.6)
 - Add `Category::products()` (deferred from 1.3)
+- `quantity` is not fillable (changed only via `ChangeStock`); blank `sku` is stored as null
+- Global threshold is read by `Product::globalLowStockThreshold()` from `config('app.low_stock_threshold')` (default 5) until Phase 1.7
+- Low = `0 < quantity <= effective threshold`; out = `quantity = 0`; a threshold of 0 disables low warnings
 - `effectiveLowStockThreshold(): int`
 - `isLowStock(): bool` / `isOutOfStock(): bool`
-- Scopes `lowStock()` / `outOfStock()`, comparing against `COALESCE(low_stock_threshold, ?)` with the global setting bound
+- Scopes `lowStock()` / `outOfStock()`, matching `isLowStock()` / `isOutOfStock()`
 
 `ProductFactory` states: `lowStock()`, `outOfStock()`, `withThreshold(int)`, `withSku()`.
 
@@ -153,6 +156,7 @@ Table `stock_movements` (append-only ledger, US-3.3):
 Models:
 - `StockReceipt`: `belongsTo` User; `morphMany` StockMovement as `reference`
 - `StockMovement`: `belongsTo` Product and User; `morphTo` reference. Has no `update`/`delete` UI.
+- Add `Product::stockMovements()` (deferred from 1.4)
 
 Register a morph map in `AppServiceProvider` (`sale`, `sale_refund`, `stock_receipt`) via `Relation::enforceMorphMap`, so the DB does not store FQCNs.
 
@@ -220,6 +224,7 @@ Models:
 - `Sale`: `belongsTo` User (`recordedBy`) and User (`voidedBy`); `hasMany` SaleItem and SaleRefund; `morphMany` StockMovement; `status` cast to `SaleStatus`; `profit()` accessor = `total_amount − total_cost − refunds`; scope `countable()` (excludes voided)
 - `SaleItem`: `belongsTo` Sale and Product (`withTrashed()`); `refundableQuantity(): int`
 - `SaleRefund` / `SaleRefundItem`: matching relations
+- Add `Product::saleItems()` and `App\Support\Money` (deferred from 1.4)
 
 Factories:
 - `SaleFactory`: states `voided()`, `soldAt(Carbon)`, `withItems(int)`. The totals are consistent with the items.
@@ -229,6 +234,7 @@ Factories:
 - Run `composer require spatie/laravel-settings filament/spatie-laravel-settings-plugin:"^4.0"` (approved), publish and run the package's `settings` table migration
 - Settings class `App\Settings\ShopSettings`: `shop_name` (string), `currency` (string, ISO code, default `USD`), `timezone` (string, default `config('app.timezone')`), `low_stock_threshold` (int, default 5)
 - Settings migration `database/settings/…_create_shop_settings.php` with the defaults
+- Switch `Product::globalLowStockThreshold()` to `ShopSettings::low_stock_threshold` and remove `app.low_stock_threshold` from `config/app.php`
 
 ### Phase 1.8: Seeders ⬜
 | Seeder | Purpose |
@@ -347,6 +353,7 @@ Factories:
 - `HandleInertiaRequests` shares `auth.user` (id, name, `is_owner`), `shop` (name, currency) and `lowStockCount` (Owner only)
 - React app layout nav by role: Staff → New Sale, Products, Settings; Owner → also an "Admin panel" link
 - Mobile-first layout: bottom-fixed "New Sale" button on small screens
+- Never share `purchase_price` with Staff: use explicit field lists, not whole models
 
 **Tests** (`tests/Feature/Inertia/SharedPropsTest.php`):
 - [ ] Shared props contain the user's role flag and shop currency
@@ -376,6 +383,7 @@ Factories:
 - On create, if quantity > 0, `ChangeStock` writes an `initial` movement (done in `CreateProduct::afterCreate` / an action class)
 - Quantity is read-only on edit, with links to "Receive stock" and "Adjust stock"
 - Activity log on Product (`name`, `category_id`, `purchase_price`, `selling_price`, `low_stock_threshold`, `sku`); only dirty attributes are logged
+- Never write `quantity` from the form or inline edits; only `ChangeStock` changes it
 
 **Tests** (`tests/Feature/Admin/ProductResourceTest.php`):
 - [ ] Owner can create a product with all fields; an `initial` stock movement equal to the quantity is written
@@ -516,6 +524,7 @@ Factories:
 - `ProductLookupController@index` → Inertia `products/index`. Paginated, with `search` and `category` query params.
 - Props per product: id, name, category, selling_price, quantity, stock_status (`ok|low|out`). **No `purchase_price`**, even for the Owner on this page.
 - Uses an API-resource-style transformer `ProductLookupResource`
+- Use an explicit-field resource (no `parent::toArray()`); test that `purchase_price` is missing
 - Nesting: category filter includes descendants using `selfAndDescendantIds()`.
 
 **Tests** (`tests/Feature/Sales/ProductLookupTest.php`):

@@ -16,7 +16,8 @@
             "pnpm",
             "sonner",
             "devtools",
-            "subtree"
+            "subtree",
+            "sku"
         ],
         "paths": []
     }
