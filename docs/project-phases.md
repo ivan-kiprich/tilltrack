@@ -62,7 +62,7 @@ Create in `app/Enums/` (TitleCase keys, string-backed, with a `label()` method):
 
 Filament-facing enums (`SaleStatus`, `StockMovementType`, `StockAdjustmentReason`) implement `HasLabel` and `HasColor`.
 
-### Phase 1.2: Users Extension ⬜
+### Phase 1.2: Users Extension ✅
 Migration `add_is_active_to_users_table`:
 
 | Column | Type | Notes |
