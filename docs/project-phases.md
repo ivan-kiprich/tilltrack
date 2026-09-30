@@ -78,16 +78,24 @@ Model `User`:
 - States `owner()`, `staff()` (assign the role in `afterCreating`) and `inactive()`
 - Default `email_verified_at = now()`
 
-### Phase 1.3: Categories ⬜
+### Phase 1.3: Categories ✅
 Table `categories`:
 
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | id | |
-| `name` | string(100), unique | |
+| `parent_id` | foreignId → categories, nullable, indexed, `restrictOnDelete` | Nesting, max 3 levels |
+| `name` | string(100), unique | Unique across the whole tree |
 | timestamps | | |
 
-Model `Category`: `hasMany(Product::class)`. The factory produces unique words (e.g. Chargers, Cables).
+Model `Category`:
+- Relations: `parent()` BelongsTo, `children()` HasMany
+- Scopes: `roots()` (where parent_id is null)
+- Methods: `isRoot(): bool`, `level(): int`, `selfAndDescendantIds(): Collection<int>`
+- Saving guard: rejects cycles and depth > 3, throws `CategoryHierarchyException`
+- `hasMany(Product::class)` added in Phase 1.4
+
+Factory: unique names; states `root()`, `childOf(Category)`
 
 ### Phase 1.4: Products ⬜
 Table `products`:
@@ -108,6 +116,7 @@ Table `products`:
 Model `Product`:
 - `SoftDeletes`
 - `belongsTo` Category; `hasMany` StockMovement and SaleItem
+- Add `Category::products()` (deferred from 1.3)
 - `effectiveLowStockThreshold(): int`
 - `isLowStock(): bool` / `isOutOfStock(): bool`
 - Scopes `lowStock()` / `outOfStock()`, comparing against `COALESCE(low_stock_threshold, ?)` with the global setting bound
@@ -350,6 +359,7 @@ Factories:
 ### Phase 3.1: Category Management ⬜
 **Stories:** US-2.1
 - `CategoryResource`: list (name, products count), create/edit (name unique), delete with a guard. Deleting a category with products shows a notification and does not delete.
+- Nesting: tree display/parent select (max 3 levels, parent select excludes self and descendants); products count includes descendants; delete refused when the category has children or products; route parent changes through one locked write path and validate parent_id as nullable|integer|exists; map CategoryHierarchyException and DB constraint errors to validation errors/notifications.
 
 **Tests** (`tests/Feature/Admin/CategoryResourceTest.php`):
 - [ ] Owner can list categories with product counts
@@ -395,6 +405,7 @@ Factories:
 - Filters: category, "Low stock", "Out of stock", archived. `->persistFiltersInSession()` + query-string search
 - Hide purchase price on small screens (`->visibleFrom('md')`)
 - Navigation badge: count of low-stock + out-of-stock products
+- Nesting: category filter includes descendants using `selfAndDescendantIds()`.
 
 **Tests** (`tests/Feature/Admin/ProductListTest.php`):
 - [ ] Search by partial, case-insensitive name returns matches only
@@ -416,6 +427,7 @@ Factories:
 - Invalid rows are collected and do not stop the import. The summary notification shows created/updated/failed counts.
 - Failed rows are downloadable as CSV (row number + errors) via a signed, temporary route
 - Header action "Download template" (CSV with the expected headers)
+- Nesting: import creates missing categories as root categories, matched case-insensitively by name.
 
 **Tests** (`tests/Feature/Admin/ProductImportTest.php`, using fixture files in `tests/Fixtures/`):
 - [ ] CSV import creates new products and categories
@@ -504,6 +516,7 @@ Factories:
 - `ProductLookupController@index` → Inertia `products/index`. Paginated, with `search` and `category` query params.
 - Props per product: id, name, category, selling_price, quantity, stock_status (`ok|low|out`). **No `purchase_price`**, even for the Owner on this page.
 - Uses an API-resource-style transformer `ProductLookupResource`
+- Nesting: category filter includes descendants using `selfAndDescendantIds()`.
 
 **Tests** (`tests/Feature/Sales/ProductLookupTest.php`):
 - [ ] Staff and Owner can view the page
@@ -519,6 +532,7 @@ Factories:
 - `GET /sales/products?search=` returns JSON search results (in stock, non-archived; same fields as 5.2). Use the Inertia v3 `useHttp` hook on the client.
 - React page: search box with instant results and a category chip filter; the cart shows lines with +/- buttons and a qty input capped at stock; adding the same product again increments it; remove line; sticky total + "Complete sale" button; large touch targets and no horizontal scroll at 360 px
 - Unit price is not editable
+- Nesting: category chips must stay usable at 360 px with nested categories (e.g. show roots, drill down).
 
 **Tests** (`tests/Feature/Sales/NewSalePageTest.php`):
 - [ ] Owner and Staff can open the page; it includes an idempotency key

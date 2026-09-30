@@ -15,7 +15,8 @@
             "tooltip",
             "pnpm",
             "sonner",
-            "devtools"
+            "devtools",
+            "subtree"
         ],
         "paths": []
     }
