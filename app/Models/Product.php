@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $deleted_at
  * @property-read Category $category
  * @property-read Collection<int, StockMovement> $stockMovements
+ * @property-read Collection<int, SaleItem> $saleItems
  */
 #[Fillable(['category_id', 'name', 'sku', 'purchase_price', 'selling_price', 'low_stock_threshold'])]
 final class Product extends Model
@@ -111,6 +112,14 @@ final class Product extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    /**
+     * @return HasMany<SaleItem, $this>
+     */
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
     }
 
     /**

@@ -33,6 +33,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read Collection<int, \Spatie\Permission\Models\Role> $roles
  * @property-read Collection<int, StockMovement> $stockMovements
  * @property-read Collection<int, StockReceipt> $stockReceipts
+ * @property-read Collection<int, Sale> $sales
+ * @property-read Collection<int, Sale> $voidedSales
  */
 #[Fillable(['name', 'email', 'password', 'is_active'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -80,6 +82,26 @@ final class User extends Authenticatable implements MustVerifyEmail
     public function stockReceipts(): HasMany
     {
         return $this->hasMany(StockReceipt::class);
+    }
+
+    /**
+     * Sales recorded by this user.
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
+    /**
+     * Sales voided by this user.
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function voidedSales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'voided_by');
     }
 
     /**

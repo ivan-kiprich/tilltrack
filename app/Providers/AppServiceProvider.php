@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleRefund;
 use App\Models\StockReceipt;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -37,7 +39,7 @@ final class AppServiceProvider extends ServiceProvider
     /**
      * Enforce stable morph aliases for polymorphic relations.
      *
-     * Later phases (sales, refunds) must append their aliases here.
+     * Later phases must append their aliases here.
      */
     protected function configureMorphMap(): void
     {
@@ -46,6 +48,8 @@ final class AppServiceProvider extends ServiceProvider
             'product' => Product::class,
             'category' => Category::class,
             'stock_receipt' => StockReceipt::class,
+            'sale' => Sale::class,
+            'sale_refund' => SaleRefund::class,
         ]);
     }
 

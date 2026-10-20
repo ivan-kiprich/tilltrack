@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleRefund;
 use App\Models\StockReceipt;
 use App\Models\User;
 use Illuminate\Database\ClassMorphViolationException;
@@ -19,6 +21,8 @@ test('the morph map is enforced with the expected aliases', function (): void {
             'product' => Product::class,
             'category' => Category::class,
             'stock_receipt' => StockReceipt::class,
+            'sale' => Sale::class,
+            'sale_refund' => SaleRefund::class,
         ]);
 });
 
