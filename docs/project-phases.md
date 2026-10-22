@@ -126,7 +126,7 @@ Model `Product`:
 
 `ProductFactory` states: `lowStock()`, `outOfStock()`, `withThreshold(int)`, `withSku()`.
 
-### Phase 1.5: Stock ⬜
+### Phase 1.5: Stock ✅
 Table `stock_receipts` (one delivery, US-3.1):
 
 | Column | Type | Notes |
@@ -160,7 +160,7 @@ Models:
 
 Register a morph map in `AppServiceProvider` (`sale`, `sale_refund`, `stock_receipt`) via `Relation::enforceMorphMap`, so the DB does not store FQCNs.
 
-### Phase 1.6: Sales ⬜
+### Phase 1.6: Sales ✅
 Table `sales`:
 
 | Column | Type | Notes |
