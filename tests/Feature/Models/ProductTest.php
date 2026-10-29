@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Settings\ShopSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
@@ -11,6 +12,13 @@ use Illuminate\Support\Facades\Schema;
 /**
  * @param  array<string, mixed>  $attributes
  */
+function setGlobalThreshold(int $value): void
+{
+    $settings = app(ShopSettings::class);
+    $settings->low_stock_threshold = $value;
+    $settings->save();
+}
+
 function makeProduct(int $quantity, ?int $threshold = null, array $attributes = []): Product
 {
     return Product::factory()->create([
@@ -200,7 +208,7 @@ test('the effective threshold falls back to the global value only when there is 
         ->and(Product::factory()->withThreshold(2)->make()->effectiveLowStockThreshold())->toBe(2)
         ->and(Product::factory()->withThreshold(0)->make()->effectiveLowStockThreshold())->toBe(0);
 
-    config(['app.low_stock_threshold' => 12]);
+    setGlobalThreshold(12);
 
     expect(Product::factory()->withThreshold(2)->make()->effectiveLowStockThreshold())->toBe(2);
 });
@@ -213,7 +221,7 @@ test('changing the global threshold takes effect without re-instantiation', func
         ->and($product->isLowStock())->toBeFalse()
         ->and(Product::lowStock()->pluck('id')->all())->toBe([]);
 
-    config(['app.low_stock_threshold' => 10]);
+    setGlobalThreshold(10);
 
     expect($product->effectiveLowStockThreshold())->toBe(10)
         ->and($product->isLowStock())->toBeTrue()
@@ -250,7 +258,7 @@ test('a threshold of zero means out of stock only', function (): void {
         ->and($one->isLowStock())->toBeFalse();
 
     Product::query()->delete();
-    config(['app.low_stock_threshold' => 0]);
+    setGlobalThreshold(0);
 
     $globalOut = makeProduct(0);
     $globalOne = makeProduct(1);
@@ -262,7 +270,7 @@ test('a threshold of zero means out of stock only', function (): void {
 });
 
 test('the instance helpers agree with the scopes for every fixture', function (int $quantity, ?int $threshold, int $global): void {
-    config(['app.low_stock_threshold' => $global]);
+    setGlobalThreshold($global);
     $product = makeProduct($quantity, $threshold);
 
     expect($product->isLowStock())->toBe(Product::lowStock()->whereKey($product->id)->exists())

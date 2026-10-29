@@ -1,0 +1,109 @@
+# Executed commands log — phase-1-7-settings
+
+## Phase 2/6 development (laravel-architect)
+$ composer require spatie/laravel-settings filament/spatie-laravel-settings-plugin:^4.0 --no-interaction
+  → exit 0
+$ composer show filament/filament spatie/laravel-settings filament/spatie-laravel-settings-plugin
+  → exit 0
+$ git status --short
+  → exit 0
+$ git diff composer.json; grep composer.lock (version checks)
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan vendor:publish --provider="Spatie\LaravelSettings\LaravelSettingsServiceProvider" --tag=migrations --no-interaction
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan vendor:publish --provider="Spatie\LaravelSettings\LaravelSettingsServiceProvider" --tag=settings --no-interaction
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan vendor:publish --provider="Spatie\LaravelSettings\LaravelSettingsServiceProvider" --tag=config --no-interaction
+  → exit 0
+  note: plan said --tag=settings; actual tag is "config" (verified in vendor provider). --tag=settings exited 0 with "No publishable resources" (logged below)
+$ ... vendor:publish --tag=migrations
+  → exit 0
+$ ... vendor:publish --tag=settings
+  → exit 0 (no publishable resources; wrong tag)
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan make:settings-migration CreateShopSettings --no-interaction
+  → exit 0
+$ python3 (edits to config/app.php, app/Models/Product.php, tests/Feature/Models/ProductTest.php) ; sed -i (ProductTest config() -> setGlobalThreshold)
+  → exit 0
+$ cat > app/Settings/ShopSettings.php, database/settings/*_create_shop_settings.php (file writes)
+  → exit 0
+$ vendor/bin/pint --dirty --format agent
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/phpstan analyse --memory-limit=1G
+  → exit 1
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan test --compact tests/Feature/Models/ProductTest.php
+  → exit 0
+$ grep -rn "app.low_stock_threshold" app config tests database
+  → exit 1 (1 = empty)
+$ sed -i (remove laravel-data Data/DataCast entries and imports from config/settings.php; laravel-data not installed, PHPStan class.notFound)
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/pint --dirty --format agent
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan test --compact tests/Feature/Models/ProductTest.php
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan test --compact
+  → exit 0
+
+## Phase 3/6 database (artisan-specialist)
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan config:show database.default
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan migrate --no-interaction
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan tinker --execute 'echo json_encode(DB::table("settings")->get(["group","name","payload"])); echo json_encode(DB::select("select sql from sqlite_master where tbl_name=\"settings\""));'
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan migrate --no-interaction
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan migrate:rollback --step=1 --no-interaction
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan tinker --execute 'echo DB::table("settings")->count();'
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan migrate --no-interaction
+  → exit 0
+$ DB_CONNECTION=sqlite DB_DATABASE=/tmp/claude-1000/-opt-freelancer-inventory-sales-local/02375def-817c-47d2-af57-f2b5ca258339/scratchpad/p17.sqlite XDEBUG_MODE=off /usr/bin/php8.5 artisan tinker --execute 'echo DB::table("settings")->count();'
+  → exit 0
+
+## Phase 4/6 qa (qa-engineer)
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/pint --parallel
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/peck
+  → exit 1
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/rector
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 artisan test --compact tests/Feature/Settings/ShopSettingsTest.php tests/Feature/Models/ProductTest.php
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/pint --parallel
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/peck
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/pest --type-coverage
+  → exit 0
+$ XDEBUG_MODE=off /usr/bin/php8.5 vendor/bin/phpstan
+  → exit 0
+$ XDEBUG_MODE=coverage /usr/bin/php8.5 vendor/bin/pest --parallel --coverage
+  → exit 0
+$ (wrote docs/plans/phase-1-7-settings/03-qa.md)
+
+## Post-pipeline checks (orchestrator)
+$ ./vendor/bin/pint --test
+  → exit 0
+$ /usr/bin/php8.5 artisan test --compact
+  → exit 0
+$ /usr/bin/php8.5 artisan route:list | tail -3
+  → exit 0
+$ composer audit --no-interaction
+  → exit 1
+$ grep -rn "app.low_stock_threshold" app config tests database
+  → exit 0
+
+## Phase 6/6 documentation (document-writer)
+$ git branch --show-current
+  → exit 0
+$ git remote get-url origin
+  → exit 2
+$ git status --short
+  → exit 0
+$ ls docs/plans/phase-1-7-settings/
+  → exit 0
+$ cat > docs/plans/phase-1-7-settings/05-pr.md <<'EOF' (heredoc write of PR draft)
+  → exit 0

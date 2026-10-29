@@ -125,17 +125,4 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Low Stock Threshold
-    |--------------------------------------------------------------------------
-    |
-    | Shop-wide default used when a product has no own low_stock_threshold.
-    | Temporary seam: Phase 1.7 replaces its only reader,
-    | Product::globalLowStockThreshold(), with ShopSettings::low_stock_threshold.
-    |
-    */
-
-    'low_stock_threshold' => 5,
-
 ];

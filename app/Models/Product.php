@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Settings\ShopSettings;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -125,12 +126,12 @@ final class Product extends Model
     /**
      * The shop-wide low-stock threshold, read fresh on every call.
      *
-     * This is the single reader of the config key. Phase 1.7 rewires this
-     * method to ShopSettings::low_stock_threshold.
+     * Resolved from ShopSettings on each call (never cached), so a saved
+     * change applies immediately to already-loaded instances.
      */
     public static function globalLowStockThreshold(): int
     {
-        return config()->integer('app.low_stock_threshold', 5);
+        return app(ShopSettings::class)->low_stock_threshold;
     }
 
     /**

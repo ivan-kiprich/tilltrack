@@ -230,7 +230,7 @@ Factories:
 - `SaleFactory`: states `voided()`, `soldAt(Carbon)`, `withItems(int)`. The totals are consistent with the items.
 - `SaleItemFactory`, `SaleRefundFactory`, `SaleRefundItemFactory`
 
-### Phase 1.7: Settings Storage ⬜
+### Phase 1.7: Settings Storage ✅
 - Run `composer require spatie/laravel-settings filament/spatie-laravel-settings-plugin:"^4.0"` (approved), publish and run the package's `settings` table migration
 - Settings class `App\Settings\ShopSettings`: `shop_name` (string), `currency` (string, ISO code, default `USD`), `timezone` (string, default `config('app.timezone')`), `low_stock_threshold` (int, default 5)
 - Settings migration `database/settings/…_create_shop_settings.php` with the defaults
