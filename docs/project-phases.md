@@ -245,15 +245,15 @@ Factories:
 | `DemoSeeder` | **Local only:** 1 staff user, ~200 products (incl. some low/out of stock), 30 days of sales with a few voids and refunds, and matching stock movements |
 | `DatabaseSeeder` | Calls Role → Owner → Category; calls Demo when `app()->isLocal()`. Replaces the "Test User" block. |
 
-### Phase 1 Tests
-`tests/Feature/Database/SchemaTest.php`:
-- [ ] Each factory (incl. all states) creates a valid record
-- [ ] `Product::effectiveLowStockThreshold()` returns the override when set, the global setting otherwise
-- [ ] `Product::lowStock()` scope returns products with quantity ≤ threshold and > 0; `outOfStock()` returns quantity = 0
-- [ ] A soft-deleted product is excluded from default queries but still loads through `SaleItem::product`
-- [ ] Deleting a category that has products throws (FK restrict)
-- [ ] `DatabaseSeeder` runs twice without errors or duplicate roles/categories
-- [ ] `Money::toCents('12.50') === 1250` and `Money::fromCents(1250) === '12.50'` (unit test)
+### Phase 1 Tests ✅
+Covered by the per-model test files rather than a single `tests/Feature/Database/SchemaTest.php`:
+- [x] Each factory (incl. all states) creates a valid record — `tests/Feature/Models/*Test.php` factory tests
+- [x] `Product::effectiveLowStockThreshold()` returns the override when set, the global setting otherwise — `ProductTest.php`
+- [x] `Product::lowStock()` scope returns products with quantity ≤ threshold and > 0; `outOfStock()` returns quantity = 0 — `ProductTest.php`
+- [x] A soft-deleted product is excluded from default queries but still loads through `SaleItem::product` — `SaleTest.php`
+- [x] Deleting a category that has products throws (FK restrict) — `ProductTest.php`
+- [x] `DatabaseSeeder` runs twice without errors or duplicate roles/categories — `tests/Feature/Seeders/SeedersTest.php`
+- [x] `Money::toCents('12.50') === 1250` and `Money::fromCents(1250) === '12.50'` (unit test) — `tests/Unit/Support/MoneyTest.php`
 
 ---
 
