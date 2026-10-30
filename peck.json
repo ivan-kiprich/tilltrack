@@ -17,7 +17,9 @@
             "sonner",
             "devtools",
             "subtree",
-            "sku"
+            "sku",
+            "rng",
+            "catalogue"
         ],
         "paths": []
     }

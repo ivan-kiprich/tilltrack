@@ -236,7 +236,7 @@ Factories:
 - Settings migration `database/settings/…_create_shop_settings.php` with the defaults
 - Switch `Product::globalLowStockThreshold()` to `ShopSettings::low_stock_threshold` and remove `app.low_stock_threshold` from `config/app.php`
 
-### Phase 1.8: Seeders ⬜
+### Phase 1.8: Seeders ✅
 | Seeder | Purpose |
 |--------|---------|
 | `RoleSeeder` | Creates the `owner` and `staff` roles (`firstOrCreate`, idempotent, safe for production) |

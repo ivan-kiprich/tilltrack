@@ -125,4 +125,21 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | First Owner
+    |--------------------------------------------------------------------------
+    |
+    | Credentials read by OwnerSeeder to create the first Owner account.
+    | They are read here (not via env() in the seeder) so they keep working
+    | when the configuration is cached.
+    |
+    */
+
+    'owner' => [
+        'name' => env('OWNER_NAME'),
+        'email' => env('OWNER_EMAIL'),
+        'password' => env('OWNER_PASSWORD'),
+    ],
+
 ];
