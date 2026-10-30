@@ -34,7 +34,7 @@ Status was checked against the codebase on 2026-09-28 (commit `25d2e73`).
 - ✅ `spatie/laravel-activitylog` installed; migration `2026_09_28_000827_create_activity_log_table.php` exists
 - ✅ `spatie/simple-excel` installed
 - ⬜ No domain models, migrations, enums, policies or Filament resources yet
-- ⚠️ Public registration and email verification are still enabled in `config/fortify.php`; they are disabled in Phase 2.1.
+- ✅ Public registration and email verification are disabled (Phase 2.1).
 
 ---
 
@@ -259,15 +259,15 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 2: Authentication, Roles & Foundations
 
-### Phase 2.1: Disable Public Registration & Email Verification ⬜
+### Phase 2.1: Disable Public Registration & Email Verification ✅
 **Stories:** US-1.1
 - Remove `Features::registration()` and `Features::emailVerification()` from `config/fortify.php`
 - Remove `MustVerifyEmail` from `User`, the `verified` middleware from routes, and the register/verify Inertia pages and links
 - ⚠️ `tests/Feature/Auth/RegistrationTest.php`, `EmailVerificationTest.php` and `VerificationNotificationTest.php` become obsolete. **Ask the user for approval before deleting them**, or rewrite them to assert the routes return 404.
 
 **Tests** (`tests/Feature/Auth/RegistrationDisabledTest.php`):
-- [ ] `GET /register` returns 404
-- [ ] `POST /register` returns 404 and creates no user
+- [x] `GET /register` returns 404
+- [x] `POST /register` returns 404 and creates no user
 
 ### Phase 2.2: Login for Active Users with Role Redirect 🟡
 **Stories:** US-1.1. Login, throttling and remember-me already work (Fortify).
