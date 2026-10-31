@@ -269,20 +269,21 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] `GET /register` returns 404
 - [x] `POST /register` returns 404 and creates no user
 
-### Phase 2.2: Login for Active Users with Role Redirect 🟡
+### Phase 2.2: Login for Active Users with Role Redirect ✅
 **Stories:** US-1.1. Login, throttling and remember-me already work (Fortify).
-- `Fortify::authenticateUsing()` rejects users with `is_active = false`, showing the same generic error
-- Custom `LoginResponse`: Owner → `/admin`, Staff → `route('sales.create')`
-- `GET /dashboard` (starter kit) redirects by role in the same way
-- Middleware `EnsureUserIsActive` on all authenticated routes and the Filament panel logs out users deactivated mid-session
+- Inactive users are rejected by a custom Fortify pipeline step (`App\Actions\Auth\AttemptToAuthenticateActiveUser`, via `Fortify::authenticateThrough`) instead of `Fortify::authenticateUsing()`, so the guard's timing protection and rehash-on-login are kept. Same generic error as a wrong password.
+- Custom `LoginResponse`: intended URL first, else role home. Owner → `/admin` (Inertia hard visit), Staff and users without a role → `route('sales.create')`. Mapping lives in `App\Actions\Auth\ResolveHomeUrl`.
+- `GET /dashboard` redirects by role in the same way (`DashboardRedirectController`, ignores the intended URL)
+- Middleware `EnsureUserIsActive` in the `web` group logs out users deactivated mid-session. **Phase 2.5 must also add it to the Filament panel middleware.**
+- Placeholder `GET /sales/new` (`sales.create`, "coming soon" page). **Phase 5.3 replaces it in place.**
 
-**Tests** (extend `tests/Feature/Auth/AuthenticationTest.php`):
-- [ ] ✅ (existing) Users can log in and log out; wrong password is rejected; login is rate-limited
-- [ ] Owner is redirected to `/admin` after login
-- [ ] Staff is redirected to the New Sale page after login
-- [ ] Inactive user cannot log in and sees the generic credentials error
-- [ ] An authenticated user who becomes inactive is logged out on the next request
-- [ ] `/dashboard` redirects Owner → `/admin` and Staff → New Sale
+**Tests** (`tests/Feature/Auth/AuthenticationTest.php`, `EnsureUserIsActiveTest.php`, `tests/Feature/DashboardTest.php`, `tests/Feature/Sales/SalesCreatePlaceholderTest.php`):
+- [x] ✅ (existing) Users can log in and log out; wrong password is rejected; login is rate-limited
+- [x] Owner is redirected to `/admin` after login
+- [x] Staff is redirected to the New Sale page after login
+- [x] Inactive user cannot log in and sees the generic credentials error
+- [x] An authenticated user who becomes inactive is logged out on the next request
+- [x] `/dashboard` redirects Owner → `/admin` and Staff → New Sale
 
 ### Phase 2.3: Password Reset ✅
 **Stories:** US-1.2. Implemented by the starter kit; covered by `tests/Feature/Auth/PasswordResetTest.php`.
@@ -733,7 +734,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 | Story | Tasks |
 |-------|-------|
-| US-1.1 Login | 2.1, 2.2 |
+| US-1.1 Login | 2.1 ✅, 2.2 ✅ |
 | US-1.2 Password Reset | 2.3 ✅ |
 | US-1.3 Manage Staff | 1.2, 2.6 |
 | US-1.4 Role Access | 2.4, 2.5, 2.9, 5.2, 5.4 |

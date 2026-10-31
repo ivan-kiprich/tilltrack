@@ -34,7 +34,7 @@ test('registration and verification routes are not registered', function (): voi
 test('unverified users can access protected pages', function (): void {
     $this->actingAs(User::factory()->unverified()->create());
 
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('sales.create'))->assertOk();
     $this->get(route('security.edit'))->assertOk();
     $this->get(route('appearance.edit'))->assertOk();
 });
