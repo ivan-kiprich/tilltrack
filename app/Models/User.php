@@ -6,6 +6,8 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,7 +39,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'email', 'password', 'is_active'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-final class User extends Authenticatable
+final class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
@@ -65,6 +67,14 @@ final class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->hasRole(Role::Staff);
+    }
+
+    /**
+     * Only active owners may enter the admin panel.
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isOwner() && $this->is_active;
     }
 
     /**

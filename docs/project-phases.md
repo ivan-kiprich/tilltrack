@@ -29,7 +29,7 @@ Status was checked against the codebase on 2026-09-28 (commit `25d2e73`).
 
 - ✅ Laravel 13 + React/Inertia starter kit with Fortify: login, logout, forgot/reset password, email verification, profile edit, password change, appearance settings
 - ✅ Starter-kit tests: `tests/Feature/Auth/*`, `tests/Feature/Settings/*`, `tests/Feature/DashboardTest.php`
-- ✅ `filament/filament` ^4.0 installed. **No panel provider exists yet.**
+- ✅ `filament/filament` ^4.0 installed. Minimal Owner panel at `/admin` (Phase 2.4).
 - ✅ `spatie/laravel-permission` installed; migration `2026_09_28_000622_create_permission_tables.php` exists (`teams` = false)
 - ✅ `spatie/laravel-activitylog` installed; migration `2026_09_28_000827_create_activity_log_table.php` exists
 - ✅ `spatie/simple-excel` installed
@@ -290,20 +290,22 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] ✅ Reset link screen renders; reset link is requested; reset screen renders; password is reset with a valid token
 - [ ] Verify `config/auth.php` `passwords.users.expire` = 60 (already the default)
 
-### Phase 2.4: Role Access Control ⬜
+### Phase 2.4: Role Access Control ✅
 **Stories:** US-1.4
-- Middleware alias `role` (spatie `RoleMiddleware`) registered in `bootstrap/app.php`
-- Policies for `Product`, `Category`, `Sale`, `StockMovement`, `StockReceipt`, `User`: Owner = all abilities; Staff = `viewAny`/`view` on Product only, plus `create` on Sale
+- Middleware alias `role` (spatie `RoleMiddleware`) registered in `bootstrap/app.php`. Always pair it with `auth` (it returns 403, not a redirect, for guests).
+- Policies for `Product`, `Category`, `Sale`, `StockMovement`, `StockReceipt`, `User`: role-only, deny by default, no `Gate::before`. Owner = all abilities, except: `StockMovement` can't be updated/deleted/restored/force-deleted by anyone; an Owner can't delete themselves or a user who has sales. Staff = `viewAny`/`view` on Product, `create` on Sale, and `view` only on Sales they recorded. Domain abilities (void, refund, import, stock) are added in their own phases.
 - `User::canAccessPanel()` (implements `FilamentUser`) returns `isOwner() && is_active`
+- Minimal Filament panel pulled forward from 2.5: `AdminPanelProvider` (path `/admin`, no `->login()`, default dashboard only), `EnsureUserIsActive` in the panel middleware (2.2 carry-over), and `App\Http\Middleware\AuthenticateAdminPanel` (guests → `route('login')`; registered with `isPersistent: true` so Livewire update requests re-check panel access)
+- ⚠️ Not covered by policies: US-1.4 AC2 (no purchase price/profit for Staff) needs explicit field lists in 2.9, 5.2 and 5.4
 
-**Tests** (`tests/Feature/Access/RoleAccessTest.php`):
-- [ ] Staff gets 403 on `/admin`
-- [ ] Guest visiting `/admin` is redirected to the Fortify login
-- [ ] Owner can open `/admin`
-- [ ] Staff gets 403 on every Owner-only Inertia route (dataset of routes)
+**Tests** (`tests/Feature/Access/RoleAccessTest.php`, `PolicyTest.php`):
+- [x] Staff gets 403 on `/admin`
+- [x] Guest visiting `/admin` is redirected to the Fortify login
+- [x] Owner can open `/admin`
+- [x] Staff gets 403 on every Owner-only route (dataset `ownerOnlyRoutes`: a test-only `auth` + `role:owner` route and `/admin`; later phases append their routes)
 
 ### Phase 2.5: Filament Owner Panel Setup ⬜
-- `php artisan make:filament-panel admin`, path `/admin`, **no** `->login()`. `authMiddleware` redirects to `route('login')`.
+- ✅ Done in 2.4: panel at `/admin` without `->login()`, guest redirect to `route('login')`, `EnsureUserIsActive` in the panel middleware
 - Brand name from `ShopSettings::shop_name`; `->sidebarCollapsibleOnDesktop()`; mobile-friendly defaults
 - Navigation groups: Sales, Inventory, Reports, Settings
 - Navigation item "New Sale" linking to the Inertia `sales.create` route (one tap, US-4.1)
@@ -737,7 +739,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-1.1 Login | 2.1 ✅, 2.2 ✅ |
 | US-1.2 Password Reset | 2.3 ✅ |
 | US-1.3 Manage Staff | 1.2, 2.6 |
-| US-1.4 Role Access | 2.4, 2.5, 2.9, 5.2, 5.4 |
+| US-1.4 Role Access | 2.4 ✅, 2.5, 2.9, 5.2, 5.4 |
 | US-1.5 Profile | 2.7 🟡 |
 | US-2.1 Categories | 1.3, 3.1 |
 | US-2.2 Add Product | 1.4, 3.2 |
