@@ -316,21 +316,22 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Owner sees the dashboard page with shop name as brand
 - [x] Panel navigation contains a "New Sale" link to `sales.create`
 
-### Phase 2.6: Staff Account Management (Filament `UserResource`) ⬜
+### Phase 2.6: Staff Account Management (Filament `UserResource`) ✅
 **Stories:** US-1.3
-- List (name, email, role, active, created). Create staff (name, email, password), edit name/email, reset password action, activate/deactivate toggle
-- Role is always `staff` on create
-- Owner cannot deactivate or delete themselves; users with sales are never hard-deleted
-- Activity log on user create/update/deactivate
+- `App\Filament\Resources\Users\UserResource` in the Settings group: list (name, email, role, active, created; active filter), create staff (name, email, password + confirmation), edit name/email, row and header actions Reset password / Deactivate / Activate. No delete action and no view page (`canDelete*` return false).
+- Role is always `staff` on create (`App\Actions\Users\CreateStaffUser`, `findOrCreate` on the role). Forms have no role or `is_active` field.
+- `UserPolicy` abilities `resetPassword`, `deactivate`, `activate`: Owner acting on someone else. Filament `->authorize()` hides them on the Owner's own row, and the action classes (`ResetStaffPassword`, `ChangeUserActivation`) re-check the policy, so forged Livewire calls are refused. Owners can manage other Owners (accepted risk, Phase 2.6 security review).
+- Password reset rotates `remember_token` and deletes the target's rows in `sessions`. ⚠️ This only works with `SESSION_DRIVER=database`; switching drivers requires `AuthenticateSession` in the `web` group.
+- Activity log: `User` uses `LogsActivity` (log name `users`; only `name`, `email`, `is_active`; dirty only, no empty entries) plus a manual `password_reset` event without properties
 
 **Tests** (`tests/Feature/Admin/UserResourceTest.php`):
-- [ ] Owner can create a staff user; the created user has only the `staff` role
-- [ ] Validation: name/email/password required, email unique
-- [ ] Owner can edit staff name and email
-- [ ] Owner can reset the staff password; the staff member can log in with the new password
-- [ ] Owner can deactivate and reactivate staff; the deactivated user cannot log in
-- [ ] Deactivate action is not available for the Owner's own record
-- [ ] Staff cannot access the resource (403)
+- [x] Owner can create a staff user; the created user has only the `staff` role
+- [x] Validation: name/email/password required, email unique
+- [x] Owner can edit staff name and email
+- [x] Owner can reset the staff password; the staff member can log in with the new password
+- [x] Owner can deactivate and reactivate staff; the deactivated user cannot log in
+- [x] Deactivate action is not available for the Owner's own record
+- [x] Staff cannot access the resource (403)
 
 ### Phase 2.7: Profile Management 🟡
 **Stories:** US-1.5. Profile edit and password change exist (`/settings/profile`, `/settings/security`).
@@ -738,7 +739,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 |-------|-------|
 | US-1.1 Login | 2.1 ✅, 2.2 ✅ |
 | US-1.2 Password Reset | 2.3 ✅ |
-| US-1.3 Manage Staff | 1.2, 2.6 |
+| US-1.3 Manage Staff | 1.2 ✅, 2.6 ✅ |
 | US-1.4 Role Access | 2.4 ✅, 2.5 ✅, 2.9, 5.2, 5.4 |
 | US-1.5 Profile | 2.7 🟡 |
 | US-2.1 Categories | 1.3, 3.1 |

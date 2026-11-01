@@ -42,4 +42,19 @@ final class UserPolicy
     {
         return $user->isOwner() && ! $model->is($user) && ! $model->sales()->exists();
     }
+
+    public function resetPassword(User $user, User $model): bool
+    {
+        return $user->isOwner() && ! $model->is($user);
+    }
+
+    public function deactivate(User $user, User $model): bool
+    {
+        return $user->isOwner() && ! $model->is($user);
+    }
+
+    public function activate(User $user, User $model): bool
+    {
+        return $user->isOwner() && ! $model->is($user);
+    }
 }
