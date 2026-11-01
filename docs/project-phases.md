@@ -29,7 +29,7 @@ Status was checked against the codebase on 2026-09-28 (commit `25d2e73`).
 
 - ✅ Laravel 13 + React/Inertia starter kit with Fortify: login, logout, forgot/reset password, email verification, profile edit, password change, appearance settings
 - ✅ Starter-kit tests: `tests/Feature/Auth/*`, `tests/Feature/Settings/*`, `tests/Feature/DashboardTest.php`
-- ✅ `filament/filament` ^4.0 installed. Minimal Owner panel at `/admin` (Phase 2.4).
+- ✅ `filament/filament` ^4.0 installed. Owner panel at `/admin` (Phases 2.4, 2.5).
 - ✅ `spatie/laravel-permission` installed; migration `2026_09_28_000622_create_permission_tables.php` exists (`teams` = false)
 - ✅ `spatie/laravel-activitylog` installed; migration `2026_09_28_000827_create_activity_log_table.php` exists
 - ✅ `spatie/simple-excel` installed
@@ -304,17 +304,17 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Owner can open `/admin`
 - [x] Staff gets 403 on every Owner-only route (dataset `ownerOnlyRoutes`: a test-only `auth` + `role:owner` route and `/admin`; later phases append their routes)
 
-### Phase 2.5: Filament Owner Panel Setup ⬜
+### Phase 2.5: Filament Owner Panel Setup ✅
 - ✅ Done in 2.4: panel at `/admin` without `->login()`, guest redirect to `route('login')`, `EnsureUserIsActive` in the panel middleware
-- Brand name from `ShopSettings::shop_name`; `->sidebarCollapsibleOnDesktop()`; mobile-friendly defaults
-- Navigation groups: Sales, Inventory, Reports, Settings
-- Navigation item "New Sale" linking to the Inertia `sales.create` route (one tap, US-4.1)
-- Logout and profile links point to the existing Fortify/Inertia routes
-- Register `ShopSettings` / `Money` currency formatting for Filament `->money()` columns
+- Brand name from `ShopSettings::shop_name` (read lazily at render time; falls back to `config('app.name')` if settings are missing); `->sidebarCollapsibleOnDesktop()`; sidebar navigation, `maxContentWidth(Width::Full)`, no SPA mode
+- Navigation groups from `App\Enums\AdminNavigationGroup`: Sales, Inventory, Reports, Settings. Empty groups are hidden by Filament, so later resources must use this enum.
+- "New Sale" (`sales.create`) is the first item in the Sales group **and** a topbar button (`TOPBAR_END` render hook, `resources/views/filament/hooks/new-sale-button.blade.php`), so it's one tap on phones (US-4.1)
+- User menu: Profile → `profile.edit`; Logout → Fortify `POST logout` (lands on `/`). Filament `->profile()` is not enabled.
+- Default currency for `->money()`: `Table::configureUsing` / `Schema::configureUsing` read `ShopSettings::currency` lazily (falls back to USD). No `Money` formatter needed.
 
-**Tests** (`tests/Feature/Admin/PanelTest.php`):
-- [ ] Owner sees the dashboard page with shop name as brand
-- [ ] Panel navigation contains a "New Sale" link to `sales.create`
+**Tests** (`tests/Feature/Admin/PanelTest.php`, `tests/Unit/Enums/AdminNavigationGroupTest.php`):
+- [x] Owner sees the dashboard page with shop name as brand
+- [x] Panel navigation contains a "New Sale" link to `sales.create`
 
 ### Phase 2.6: Staff Account Management (Filament `UserResource`) ⬜
 **Stories:** US-1.3
@@ -739,7 +739,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-1.1 Login | 2.1 ✅, 2.2 ✅ |
 | US-1.2 Password Reset | 2.3 ✅ |
 | US-1.3 Manage Staff | 1.2, 2.6 |
-| US-1.4 Role Access | 2.4 ✅, 2.5, 2.9, 5.2, 5.4 |
+| US-1.4 Role Access | 2.4 ✅, 2.5 ✅, 2.9, 5.2, 5.4 |
 | US-1.5 Profile | 2.7 🟡 |
 | US-2.1 Categories | 1.3, 3.1 |
 | US-2.2 Add Product | 1.4, 3.2 |
