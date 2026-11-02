@@ -8,6 +8,7 @@ use App\Enums\AdminNavigationGroup;
 use App\Http\Middleware\AuthenticateAdminPanel;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Settings\ShopSettings;
+use DateTimeZone;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -19,6 +20,7 @@ use Filament\PanelProvider;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
@@ -42,6 +44,8 @@ final class AdminPanelProvider extends PanelProvider
 
         Table::configureUsing(fn (Table $table): Table => $table->defaultCurrency($currency));
         Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultCurrency($currency));
+
+        FilamentTimezone::set(fn (): string => self::shopTimezone());
     }
 
     public function panel(Panel $panel): Panel
@@ -113,5 +117,18 @@ final class AdminPanelProvider extends PanelProvider
         } catch (MissingSettings|QueryException) {
             return self::FALLBACK_CURRENCY;
         }
+    }
+
+    private static function shopTimezone(): string
+    {
+        try {
+            $timezone = app(ShopSettings::class)->timezone;
+        } catch (MissingSettings|QueryException) {
+            return (string) config('app.timezone');
+        }
+
+        return in_array($timezone, DateTimeZone::listIdentifiers(), true)
+            ? $timezone
+            : (string) config('app.timezone');
     }
 }

@@ -345,15 +345,17 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] `DELETE /settings/profile` returns 405 and the user is kept and still authenticated (Owner and Staff). Replaced the two "delete account" tests, with approval.
 - [x] Staff can update own profile (and the self-edit is in the activity log)
 
-### Phase 2.8: Shop Settings Page ⬜
+### Phase 2.8: Shop Settings Page ✅
 **Stories:** US-7.1, US-5.1 (global threshold)
-- Filament settings page `ManageShop` (spatie settings plugin): shop name, currency (select), timezone (select), global low-stock threshold (int ≥ 0)
-- `AppServiceProvider` sets the display timezone from settings; "today" calculations use `ShopSettings::timezone`
+- Filament settings page `App\Filament\Pages\ManageShop` (spatie settings plugin, `/admin/manage-shop`, Settings group): shop name (required, max 255), currency (select from `App\Enums\Currency`: USD, EUR, GBP, UAH, PLN, CAD, AUD, CHF, JPY; ISO code only, no price conversion), timezone (searchable select, `timezone` rule), global low-stock threshold (int 0–65535, 0 disables low warnings). `canAccess()` and `canEdit()` require an active Owner.
+- `AdminPanelProvider::boot()` sets the display timezone from settings (lazy `FilamentTimezone::set` closure, falls back to `config('app.timezone')` if settings are missing or invalid); storage and `app.timezone` stay UTC
+- Audit: each save that changes something writes one activity entry (log name `settings`, causer = Owner, old/new values of the changed keys only) via `App\Actions\Settings\RecordShopSettingsChange`, inside the save transaction
+- Rule for 6.1/7.1: shop-local periods (e.g. "today") are converted to UTC bounds using `ShopSettings::timezone` (DST-aware start/end of day). The helper is deferred to the first consumer. 2.9 should share the shop timezone (or format dates on the server) for Inertia pages.
 
-**Tests** (`tests/Feature/Admin/ShopSettingsTest.php`):
-- [ ] Owner can update all settings, and the values persist
-- [ ] Validation: threshold is an integer ≥ 0; timezone is a valid identifier; currency is a supported code
-- [ ] Staff cannot access the page (403)
+**Tests** (`tests/Feature/Admin/ShopSettingsTest.php`, `tests/Feature/Access/RoleAccessTest.php`):
+- [x] Owner can update all settings, and the values persist
+- [x] Validation: threshold is an integer ≥ 0; timezone is a valid identifier; currency is a supported code
+- [x] Staff cannot access the page (403); `/admin/manage-shop` appended to `ownerOnlyRoutes`
 
 ### Phase 2.9: Shared Inertia Props & Counter Layout ⬜
 - `HandleInertiaRequests` shares `auth.user` (id, name, `is_owner`), `shop` (name, currency) and `lowStockCount` (Owner only)
@@ -759,12 +761,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.3 Stock Decrease | 4.1, 5.1 |
 | US-4.4 Void | 6.3 |
 | US-4.5 Refund | 6.4 |
-| US-5.1 Threshold | 1.4, 1.7, 2.8 |
+| US-5.1 Threshold | 1.4, 1.7, 2.8 ✅ |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4 |
 | US-6.1 Today's Summary | 7.1, 7.2 |
 | US-6.2 Top Sellers | 7.1, 7.3 |
 | US-6.3 Sales History | 6.1 |
 | US-6.4 Sale Details | 6.2 |
-| US-7.1 Shop Settings | 1.7, 2.8 |
+| US-7.1 Shop Settings | 1.7, 2.8 ✅ |
 | US-8.1 Discount | 9.1 |
 | US-8.2 SKU/Barcode | 9.2 |
