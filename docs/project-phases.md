@@ -333,15 +333,17 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Deactivate action is not available for the Owner's own record
 - [x] Staff cannot access the resource (403)
 
-### Phase 2.7: Profile Management 🟡
+### Phase 2.7: Profile Management ✅
 **Stories:** US-1.5. Profile edit and password change exist (`/settings/profile`, `/settings/security`).
-- Remove the "Delete account" section (`delete-user.tsx`, `profile.destroy` route). Accounts are managed by the Owner.
-- Show the settings pages inside the role-appropriate layout (Staff nav = New Sale, Products, Settings)
+- Self-service account deletion removed: `profile.destroy` route, `ProfileController::destroy`, `ProfileDeleteRequest` and `delete-user.tsx`. `DELETE /settings/profile` now returns 405 (GET/PATCH share the URI). Accounts are managed by the Owner (2.6, no delete). Closes 2.4 security Medium #1.
+- Role-agnostic sidebar cleanup in `app-sidebar.tsx`: nav = New Sale (`sales.create`) + Settings (`profile.edit`); starter-kit Repository/Documentation links removed; logo links to `dashboard` (role redirect, Owner → `/admin`). Role flag, "Admin panel" link and Products link stay in 2.9 / 5.2.
+- Wayfinder output must be regenerated with `--with-form` (without it the `.form` helpers disappear).
+- ⚠️ Open (security Medium, 2.7 review): changing your own email does not require the current password; consider re-authentication + notifying the old address.
 
 **Tests** (`tests/Feature/Settings/*`):
-- [ ] ✅ (existing) Profile page renders; name/email update; email unique; password change requires current password
-- [ ] `DELETE /settings/profile` returns 404/405 (route removed). ⚠️ Replaces the existing "user can delete account" tests, **with approval**.
-- [ ] Staff can update own profile
+- [x] ✅ (existing) Profile page renders; name/email update; email unique; password change requires current password
+- [x] `DELETE /settings/profile` returns 405 and the user is kept and still authenticated (Owner and Staff). Replaced the two "delete account" tests, with approval.
+- [x] Staff can update own profile (and the self-edit is in the activity log)
 
 ### Phase 2.8: Shop Settings Page ⬜
 **Stories:** US-7.1, US-5.1 (global threshold)
@@ -741,7 +743,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-1.2 Password Reset | 2.3 ✅ |
 | US-1.3 Manage Staff | 1.2 ✅, 2.6 ✅ |
 | US-1.4 Role Access | 2.4 ✅, 2.5 ✅, 2.9, 5.2, 5.4 |
-| US-1.5 Profile | 2.7 🟡 |
+| US-1.5 Profile | 2.7 ✅ |
 | US-2.1 Categories | 1.3, 3.1 |
 | US-2.2 Add Product | 1.4, 3.2 |
 | US-2.3 Edit Product | 3.2 |
