@@ -7,8 +7,7 @@ namespace App\Providers\Filament;
 use App\Enums\AdminNavigationGroup;
 use App\Http\Middleware\AuthenticateAdminPanel;
 use App\Http\Middleware\EnsureUserIsActive;
-use App\Settings\ShopSettings;
-use DateTimeZone;
+use App\Support\ShopContext;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,25 +26,21 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 final class AdminPanelProvider extends PanelProvider
 {
-    private const string FALLBACK_CURRENCY = 'USD';
-
     public function boot(): void
     {
-        $currency = fn (): string => self::shopCurrency();
+        $currency = fn (): string => ShopContext::currency();
 
         Table::configureUsing(fn (Table $table): Table => $table->defaultCurrency($currency));
         Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultCurrency($currency));
 
-        FilamentTimezone::set(fn (): string => self::shopTimezone());
+        FilamentTimezone::set(fn (): string => ShopContext::timezone());
     }
 
     public function panel(Panel $panel): Panel
@@ -54,7 +49,7 @@ final class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName(fn (): string => self::shopName())
+            ->brandName(fn (): string => ShopContext::name())
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(Width::Full)
             ->navigationGroups(AdminNavigationGroup::class)
@@ -99,36 +94,5 @@ final class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 AuthenticateAdminPanel::class,
             ], isPersistent: true);
-    }
-
-    private static function shopName(): string
-    {
-        try {
-            return app(ShopSettings::class)->shop_name;
-        } catch (MissingSettings|QueryException) {
-            return (string) config('app.name');
-        }
-    }
-
-    private static function shopCurrency(): string
-    {
-        try {
-            return app(ShopSettings::class)->currency;
-        } catch (MissingSettings|QueryException) {
-            return self::FALLBACK_CURRENCY;
-        }
-    }
-
-    private static function shopTimezone(): string
-    {
-        try {
-            $timezone = app(ShopSettings::class)->timezone;
-        } catch (MissingSettings|QueryException) {
-            return (string) config('app.timezone');
-        }
-
-        return in_array($timezone, DateTimeZone::listIdentifiers(), true)
-            ? $timezone
-            : (string) config('app.timezone');
     }
 }

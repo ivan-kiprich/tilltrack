@@ -4,7 +4,7 @@ I run a small mobile accessories shop (chargers, cables, covers, earphones, etc.
 
 ## What I need:
 
-Sales inventory system for tracking and monitoring daily revenue and stock counts. 
+Sales inventory system for tracking and monitoring daily revenue and stock counts.
 
 ### Product management:
 
@@ -25,14 +25,16 @@ A simple dashboard showing today's total sales, total profit, and the top-sellin
 View sales history filtered by date
 
 ### Access:
+
 Login for me (owner) and one staff member
 Staff can record sales but should not see profit or edit prices
 
 ### Tech preferences:
+
 Laravel
 Filament
-MySQL 
-Spatie laravel permission 
+MySQL
+Spatie laravel permission
 spatie laravel activity log
 spatie/simple-excel
 laraveldaily/filacheck

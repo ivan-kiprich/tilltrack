@@ -3,6 +3,7 @@
 Scope: DB-only feature. Backend writes complete migrations, models, factories and the provider change. artisan-specialist only verifies schema, runs migrations and may review indexes.
 
 ## Files to create (use `php artisan make:model StockReceipt -mf --no-interaction`, then `StockMovement`)
+
 1. `database/migrations/2026_10_21_0001xx_create_stock_receipts_table.php` - id; `foreignId('user_id')->index()->constrained()->restrictOnDelete()`; `string('note',255)->nullable()`; `dateTime('received_at')->index()`; timestamps. Must sort before movements.
 2. `database/migrations/2026_10_21_0002xx_create_stock_movements_table.php` - id; product_id FK restrictOnDelete (covered by composite index); user_id nullable FK nullOnDelete + index; `string('type',20)->comment('initial, stock_in, sale, void, refund, adjustment, import')`; `integer('quantity_change')`; `unsignedInteger('quantity_after')`; `string('reason',30)->nullable()->comment(...)`; note string(255) nullable; `nullableMorphs('reference')`; timestamps; `index(['product_id','created_at'])`. No DB enums.
 3. `database/migrations/2026_10_21_0003xx_convert_user_morph_type_to_alias.php` (D-1) - idempotent data migration: `App\Models\User` -> `user` in `model_has_roles.model_type`, `model_has_permissions.model_type`, `activity_log.subject_type` and `causer_type` (guard with `Schema::hasTable`). down() reverses. Also convert `App\Models\Product` -> `product` and `Category` -> `category` in `activity_log.subject_type` for safety.
@@ -13,14 +14,17 @@ Scope: DB-only feature. Backend writes complete migrations, models, factories an
 8. Tests (Pest, `php artisan make:test --pest`): `tests/Feature/Models/StockReceiptTest.php`, `StockMovementTest.php`, `MorphMapTest.php` per stories 1-5: schema columns/FKs (`Schema::hasColumns`, foreign keys via `Schema::getForeignKeys`; no comment assertions, D-6), relations, enum casts roundtrip, null reason, null reference, alias stored `stock_receipt`, `ClassMorphViolationException` for unmapped reference, `User::factory()->owner()->create()` stores `model_type='user'`, product force delete QueryException, archived product movement `product` loads, user delete: receipts -> QueryException, movements -> user_id null (SQLite FK pragma is on in Laravel), factory states valid.
 
 ## Files to modify
+
 - `app/Providers/AppServiceProvider.php` - add `configureMorphMap()` called from `boot()`: `Relation::enforceMorphMap(['user'=>User::class,'product'=>Product::class,'category'=>Category::class,'stock_receipt'=>StockReceipt::class])`. (sale/sale_refund come in 1.6, which must append to this map; keep it in one place.)
 - `app/Models/Product.php` - add `stockMovements(): HasMany<StockMovement,$this>` + `@property-read Collection<int, StockMovement>`.
 - `app/Models/User.php` - add `stockMovements()` and `stockReceipts()` HasMany (D-2) + docblocks.
 
 ## Order
+
 migrations (receipts, movements, data migration) -> models -> morph map -> relations on Product/User -> factories -> tests -> `vendor/bin/pint --dirty --format agent` -> `./vendor/bin/phpstan analyse` -> `php artisan test --compact` on new tests plus the existing suite subset (users/roles/products) to catch morph map regressions.
 
 ## Design decisions
+
 1. Global enforced morph map must include user/product/category (spatie HasRoles + activitylog would otherwise throw); data migration converts legacy rows.
 2. `StockMovement::product()` withTrashed so history of archived products is visible.
 3. No DB enums; string columns with comments, enum casts in model.
@@ -28,9 +32,11 @@ migrations (receipts, movements, data migration) -> models -> morph map -> relat
 5. No business invariants or immutability in models; deferred to ChangeStock (4.1)/policies (2.4).
 
 ## Skills to invoke during implementation
+
 laravel-best-practices, laravel-plugin:eloquent-patterns, laravel-plugin:laravel-conventions, php-foundation:php-conventions, php-foundation:php-testing, testing-best-practices (project).
 
 ## Risks / edge cases
+
 - Enforced morph map breaking existing tests/seeders that create roles (verify RoleSeeder, UserFactory::withRole, any Filament/Shield code referencing morph types); other packages with morph relations (notifications use `notifiable` morph -> User alias works via map; if `notifications` rows are written, they will store `user`; no existing rows expected; add to data migration if the table has data).
 - Migration timestamps ordering (receipts before movements); name them explicitly.
 - SQLite: unsigned not enforced, comments not stored; negative quantity_after not testable at DB level (E-3).
@@ -40,4 +46,5 @@ laravel-best-practices, laravel-plugin:eloquent-patterns, laravel-plugin:laravel
 - C-3: product force-delete in 3.3 must delete movements explicitly.
 
 ## Left for artisan-specialist
+
 Run `php artisan migrate` and verify schema (indexes, FKs, comments on MySQL/Postgres if applicable); confirm the data migration is a no-op on a clean DB; no migration stubs remain.

@@ -11,8 +11,10 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            shop: { name: string; currency: string; timezone: string };
+            lowStockCount: number | null;
+            adminUrl: string | null;
             sidebarOpen: boolean;
-            [key: string]: unknown;
         };
     }
 }

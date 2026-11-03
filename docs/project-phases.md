@@ -10,18 +10,18 @@ Status was checked against the codebase on 2026-09-28 (commit `25d2e73`).
 
 ## Architecture Decisions
 
-| Area | Decision |
-|------|----------|
-| Framework | Laravel 13, PHP 8.5, MySQL (tests: SQLite in-memory, `RefreshDatabase`) |
-| Owner back office | **Filament 4 panel** at `/admin`, Owner only. Covers products, categories, stock, sales history, void/refund, dashboard, users and settings. |
-| Counter UI (Owner + Staff) | **Inertia v3 + React** (existing starter kit). Covers the New Sale screen, sale confirmation and product lookup. Pages are built as **Laravel controllers + Inertia pages**. |
-| Authentication | Existing **Fortify** + Inertia auth pages (login, forgot/reset password). Filament uses the same `web` guard and does **not** register its own login page. |
-| Roles | `spatie/laravel-permission` (installed). Two roles, `owner` and `staff`, backed by the PHP enum `App\Enums\Role`. Access is enforced by policies and middleware. |
-| Audit | `spatie/laravel-activitylog` (installed) for audit of price, product, user and sale changes. Stock history lives in its own `stock_movements` table. |
-| Import | `spatie/simple-excel` (installed) reads `.xlsx` and `.csv` files. |
-| Settings | `spatie/laravel-settings` + `filament/spatie-laravel-settings-plugin:^4.0`. **Approved; to be installed in Phase 1.7.** |
-| Money | `decimal(10,2)` columns with `decimal:2` casts. PHP arithmetic goes through integer cents via `App\Support\Money` (no bcmath extension available). SQL aggregates on DECIMAL are exact. |
-| Stock integrity | Every quantity change goes through a single `App\Actions\Stock\ChangeStock` action. It locks the row (`lockForUpdate`) inside a DB transaction and always writes a `stock_movements` row. |
+| Area                       | Decision                                                                                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework                  | Laravel 13, PHP 8.5, MySQL (tests: SQLite in-memory, `RefreshDatabase`)                                                                                                                   |
+| Owner back office          | **Filament 4 panel** at `/admin`, Owner only. Covers products, categories, stock, sales history, void/refund, dashboard, users and settings.                                              |
+| Counter UI (Owner + Staff) | **Inertia v3 + React** (existing starter kit). Covers the New Sale screen, sale confirmation and product lookup. Pages are built as **Laravel controllers + Inertia pages**.              |
+| Authentication             | Existing **Fortify** + Inertia auth pages (login, forgot/reset password). Filament uses the same `web` guard and does **not** register its own login page.                                |
+| Roles                      | `spatie/laravel-permission` (installed). Two roles, `owner` and `staff`, backed by the PHP enum `App\Enums\Role`. Access is enforced by policies and middleware.                          |
+| Audit                      | `spatie/laravel-activitylog` (installed) for audit of price, product, user and sale changes. Stock history lives in its own `stock_movements` table.                                      |
+| Import                     | `spatie/simple-excel` (installed) reads `.xlsx` and `.csv` files.                                                                                                                         |
+| Settings                   | `spatie/laravel-settings` + `filament/spatie-laravel-settings-plugin:^4.0`. **Approved; to be installed in Phase 1.7.**                                                                   |
+| Money                      | `decimal(10,2)` columns with `decimal:2` casts. PHP arithmetic goes through integer cents via `App\Support\Money` (no bcmath extension available). SQL aggregates on DECIMAL are exact.   |
+| Stock integrity            | Every quantity change goes through a single `App\Actions\Stock\ChangeStock` action. It locks the row (`lockForUpdate`) inside a DB transaction and always writes a `stock_movements` row. |
 
 ---
 
@@ -43,6 +43,7 @@ Status was checked against the codebase on 2026-09-28 (commit `25d2e73`).
 Models, migrations, factories, enums and seeders for all stories. **Every table needs a model + factory.** Use `php artisan make:model -mf --no-interaction`.
 
 **General conventions**
+
 - `id()` big-int primary keys, `foreignId()->constrained()` with explicit `restrictOnDelete()` / `cascadeOnDelete()` as noted
 - Money: `decimal(10, 2)` with `'decimal:2'` casts
 - Quantities: `unsignedInteger` (signed `integer` for `quantity_change`)
@@ -51,44 +52,50 @@ Models, migrations, factories, enums and seeders for all stories. **Every table 
 - No file uploads are required by the stories, so `spatie/laravel-medialibrary` is **not** needed. Import files are processed once and not kept.
 
 ### Phase 1.1: PHP Enums ✅
+
 Create in `app/Enums/` (TitleCase keys, string-backed, with a `label()` method):
 
-| Enum | Values |
-|------|--------|
-| `Role` | `Owner = 'owner'`, `Staff = 'staff'` |
-| `SaleStatus` | `Completed = 'completed'`, `PartiallyRefunded = 'partially_refunded'`, `Refunded = 'refunded'`, `Voided = 'voided'` |
-| `StockMovementType` | `Initial = 'initial'`, `StockIn = 'stock_in'`, `Sale = 'sale'`, `Void = 'void'`, `Refund = 'refund'`, `Adjustment = 'adjustment'`, `Import = 'import'` |
-| `StockAdjustmentReason` | `Damaged = 'damaged'`, `LostStolen = 'lost_stolen'`, `CountCorrection = 'count_correction'`, `Other = 'other'` |
+| Enum                    | Values                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Role`                  | `Owner = 'owner'`, `Staff = 'staff'`                                                                                                                   |
+| `SaleStatus`            | `Completed = 'completed'`, `PartiallyRefunded = 'partially_refunded'`, `Refunded = 'refunded'`, `Voided = 'voided'`                                    |
+| `StockMovementType`     | `Initial = 'initial'`, `StockIn = 'stock_in'`, `Sale = 'sale'`, `Void = 'void'`, `Refund = 'refund'`, `Adjustment = 'adjustment'`, `Import = 'import'` |
+| `StockAdjustmentReason` | `Damaged = 'damaged'`, `LostStolen = 'lost_stolen'`, `CountCorrection = 'count_correction'`, `Other = 'other'`                                         |
 
 Filament-facing enums (`SaleStatus`, `StockMovementType`, `StockAdjustmentReason`) implement `HasLabel` and `HasColor`.
 
 ### Phase 1.2: Users Extension ✅
+
 Migration `add_is_active_to_users_table`:
 
-| Column | Type | Notes |
-|--------|------|-------|
+| Column      | Type                             | Notes                                    |
+| ----------- | -------------------------------- | ---------------------------------------- |
 | `is_active` | boolean, default `true`, indexed | Deactivated users cannot log in (US-1.3) |
 
 Model `User`:
+
 - Add the `HasRoles` trait (spatie) and `is_active` to fillable/casts
 - Add helpers `isOwner(): bool` and `isStaff(): bool`
 - Add relations `sales()` and `stockMovements()`
 
 `UserFactory`:
+
 - States `owner()`, `staff()` (assign the role in `afterCreating`) and `inactive()`
 - Default `email_verified_at = now()`
 
 ### Phase 1.3: Categories ✅
+
 Table `categories`:
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `parent_id` | foreignId → categories, nullable, indexed, `restrictOnDelete` | Nesting, max 3 levels |
-| `name` | string(100), unique | Unique across the whole tree |
-| timestamps | | |
+| Column      | Type                                                          | Notes                        |
+| ----------- | ------------------------------------------------------------- | ---------------------------- |
+| `id`        | id                                                            |                              |
+| `parent_id` | foreignId → categories, nullable, indexed, `restrictOnDelete` | Nesting, max 3 levels        |
+| `name`      | string(100), unique                                           | Unique across the whole tree |
+| timestamps  |                                                               |                              |
 
 Model `Category`:
+
 - Relations: `parent()` BelongsTo, `children()` HasMany
 - Scopes: `roots()` (where parent_id is null)
 - Methods: `isRoot(): bool`, `level(): int`, `selfAndDescendantIds(): Collection<int>`
@@ -98,22 +105,24 @@ Model `Category`:
 Factory: unique names; states `root()`, `childOf(Category)`
 
 ### Phase 1.4: Products ✅
+
 Table `products`:
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `category_id` | foreignId → categories, `restrictOnDelete` | |
-| `name` | string(150), indexed | Uniqueness within a category is enforced in validation (soft deletes make a DB unique index awkward) |
-| `sku` | string(64), nullable, unique | Used by import matching (US-2.7) and barcode lookup (US-8.2) |
-| `purchase_price` | decimal(10,2) | Never exposed to Staff |
-| `selling_price` | decimal(10,2) | |
-| `quantity` | unsignedInteger, default 0, indexed | Changed only via `ChangeStock` |
-| `low_stock_threshold` | unsignedSmallInteger, nullable | `null` = use global setting (US-5.1) |
-| timestamps | | |
-| `deleted_at` | softDeletes | **Soft delete = "archived"** (US-2.4) |
+| Column                | Type                                       | Notes                                                                                                |
+| --------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `id`                  | id                                         |                                                                                                      |
+| `category_id`         | foreignId → categories, `restrictOnDelete` |                                                                                                      |
+| `name`                | string(150), indexed                       | Uniqueness within a category is enforced in validation (soft deletes make a DB unique index awkward) |
+| `sku`                 | string(64), nullable, unique               | Used by import matching (US-2.7) and barcode lookup (US-8.2)                                         |
+| `purchase_price`      | decimal(10,2)                              | Never exposed to Staff                                                                               |
+| `selling_price`       | decimal(10,2)                              |                                                                                                      |
+| `quantity`            | unsignedInteger, default 0, indexed        | Changed only via `ChangeStock`                                                                       |
+| `low_stock_threshold` | unsignedSmallInteger, nullable             | `null` = use global setting (US-5.1)                                                                 |
+| timestamps            |                                            |                                                                                                      |
+| `deleted_at`          | softDeletes                                | **Soft delete = "archived"** (US-2.4)                                                                |
 
 Model `Product`:
+
 - `SoftDeletes`
 - `belongsTo` Category (`hasMany` StockMovement is added in 1.5, `hasMany` SaleItem in 1.6)
 - Add `Category::products()` (deferred from 1.3)
@@ -127,33 +136,35 @@ Model `Product`:
 `ProductFactory` states: `lowStock()`, `outOfStock()`, `withThreshold(int)`, `withSku()`.
 
 ### Phase 1.5: Stock ✅
+
 Table `stock_receipts` (one delivery, US-3.1):
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `user_id` | foreignId → users, `restrictOnDelete` | Who received it |
-| `note` | string(255), nullable | Supplier, invoice number |
-| `received_at` | dateTime, indexed | |
-| timestamps | | |
+| Column        | Type                                  | Notes                    |
+| ------------- | ------------------------------------- | ------------------------ |
+| `id`          | id                                    |                          |
+| `user_id`     | foreignId → users, `restrictOnDelete` | Who received it          |
+| `note`        | string(255), nullable                 | Supplier, invoice number |
+| `received_at` | dateTime, indexed                     |                          |
+| timestamps    |                                       |                          |
 
 Table `stock_movements` (append-only ledger, US-3.3):
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `product_id` | foreignId → products, `restrictOnDelete` | |
-| `user_id` | foreignId → users, nullable, `nullOnDelete` | |
-| `type` | string(20) | Comment: `initial, stock_in, sale, void, refund, adjustment, import` → `StockMovementType` |
-| `quantity_change` | integer (signed) | |
-| `quantity_after` | unsignedInteger | |
-| `reason` | string(30), nullable | Comment: `damaged, lost_stolen, count_correction, other` → `StockAdjustmentReason` (adjustments only) |
-| `note` | string(255), nullable | |
-| `reference_type` / `reference_id` | `nullableMorphs('reference')` | Points to a Sale, SaleRefund or StockReceipt |
-| timestamps | | |
-| index | (`product_id`, `created_at`) | |
+| Column                            | Type                                        | Notes                                                                                                 |
+| --------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`                              | id                                          |                                                                                                       |
+| `product_id`                      | foreignId → products, `restrictOnDelete`    |                                                                                                       |
+| `user_id`                         | foreignId → users, nullable, `nullOnDelete` |                                                                                                       |
+| `type`                            | string(20)                                  | Comment: `initial, stock_in, sale, void, refund, adjustment, import` → `StockMovementType`            |
+| `quantity_change`                 | integer (signed)                            |                                                                                                       |
+| `quantity_after`                  | unsignedInteger                             |                                                                                                       |
+| `reason`                          | string(30), nullable                        | Comment: `damaged, lost_stolen, count_correction, other` → `StockAdjustmentReason` (adjustments only) |
+| `note`                            | string(255), nullable                       |                                                                                                       |
+| `reference_type` / `reference_id` | `nullableMorphs('reference')`               | Points to a Sale, SaleRefund or StockReceipt                                                          |
+| timestamps                        |                                             |                                                                                                       |
+| index                             | (`product_id`, `created_at`)                |                                                                                                       |
 
 Models:
+
 - `StockReceipt`: `belongsTo` User; `morphMany` StockMovement as `reference`
 - `StockMovement`: `belongsTo` Product and User; `morphTo` reference. Has no `update`/`delete` UI.
 - Add `Product::stockMovements()` (deferred from 1.4)
@@ -161,92 +172,99 @@ Models:
 Register a morph map in `AppServiceProvider` (`sale`, `sale_refund`, `stock_receipt`) via `Relation::enforceMorphMap`, so the DB does not store FQCNs.
 
 ### Phase 1.6: Sales ✅
+
 Table `sales`:
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `number` | string(20), unique | e.g. `S-000123`, generated from id after insert |
-| `user_id` | foreignId → users, `restrictOnDelete` | Recorded by |
-| `status` | string(20), default `completed`, indexed | Comment: `completed, partially_refunded, refunded, voided` → `SaleStatus` |
-| `total_amount` | decimal(10,2) | Sum of line totals |
-| `total_cost` | decimal(10,2) | Sum of line costs (for profit) |
-| `sold_at` | dateTime, indexed | |
-| `idempotency_key` | uuid, unique | Prevents duplicate sales on double tap (US-4.2) |
-| `voided_at` | dateTime, nullable | |
-| `voided_by` | foreignId → users, nullable, `nullOnDelete` | |
-| `void_reason` | string(255), nullable | |
-| timestamps | | |
+| Column            | Type                                        | Notes                                                                     |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `id`              | id                                          |                                                                           |
+| `number`          | string(20), unique                          | e.g. `S-000123`, generated from id after insert                           |
+| `user_id`         | foreignId → users, `restrictOnDelete`       | Recorded by                                                               |
+| `status`          | string(20), default `completed`, indexed    | Comment: `completed, partially_refunded, refunded, voided` → `SaleStatus` |
+| `total_amount`    | decimal(10,2)                               | Sum of line totals                                                        |
+| `total_cost`      | decimal(10,2)                               | Sum of line costs (for profit)                                            |
+| `sold_at`         | dateTime, indexed                           |                                                                           |
+| `idempotency_key` | uuid, unique                                | Prevents duplicate sales on double tap (US-4.2)                           |
+| `voided_at`       | dateTime, nullable                          |                                                                           |
+| `voided_by`       | foreignId → users, nullable, `nullOnDelete` |                                                                           |
+| `void_reason`     | string(255), nullable                       |                                                                           |
+| timestamps        |                                             |                                                                           |
 
 Table `sale_items`:
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `sale_id` | foreignId → sales, `cascadeOnDelete` | |
-| `product_id` | foreignId → products, `restrictOnDelete` | |
-| `product_name` | string(150) | Snapshot |
-| `quantity` | unsignedInteger | |
-| `unit_price` | decimal(10,2) | Selling price snapshot |
-| `unit_cost` | decimal(10,2) | Purchase price snapshot |
-| `line_total` | decimal(10,2) | |
-| `line_cost` | decimal(10,2) | |
-| `refunded_quantity` | unsignedInteger, default 0 | |
-| timestamps | | |
+| Column              | Type                                     | Notes                   |
+| ------------------- | ---------------------------------------- | ----------------------- |
+| `id`                | id                                       |                         |
+| `sale_id`           | foreignId → sales, `cascadeOnDelete`     |                         |
+| `product_id`        | foreignId → products, `restrictOnDelete` |                         |
+| `product_name`      | string(150)                              | Snapshot                |
+| `quantity`          | unsignedInteger                          |                         |
+| `unit_price`        | decimal(10,2)                            | Selling price snapshot  |
+| `unit_cost`         | decimal(10,2)                            | Purchase price snapshot |
+| `line_total`        | decimal(10,2)                            |                         |
+| `line_cost`         | decimal(10,2)                            |                         |
+| `refunded_quantity` | unsignedInteger, default 0               |                         |
+| timestamps          |                                          |                         |
 
 Table `sale_refunds` (US-4.5):
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `sale_id` | foreignId → sales, `restrictOnDelete` | |
-| `user_id` | foreignId → users, `restrictOnDelete` | |
-| `reason` | string(255) | |
-| `amount` | decimal(10,2) | Refunded revenue |
-| `cost_amount` | decimal(10,2) | Refunded cost (profit deduction) |
-| `refunded_at` | dateTime, indexed | Refunds reduce figures on this date |
-| timestamps | | |
+| Column        | Type                                  | Notes                               |
+| ------------- | ------------------------------------- | ----------------------------------- |
+| `id`          | id                                    |                                     |
+| `sale_id`     | foreignId → sales, `restrictOnDelete` |                                     |
+| `user_id`     | foreignId → users, `restrictOnDelete` |                                     |
+| `reason`      | string(255)                           |                                     |
+| `amount`      | decimal(10,2)                         | Refunded revenue                    |
+| `cost_amount` | decimal(10,2)                         | Refunded cost (profit deduction)    |
+| `refunded_at` | dateTime, indexed                     | Refunds reduce figures on this date |
+| timestamps    |                                       |                                     |
 
 Table `sale_refund_items`:
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | id | |
-| `sale_refund_id` | foreignId → sale_refunds, `cascadeOnDelete` | |
-| `sale_item_id` | foreignId → sale_items, `restrictOnDelete` | |
-| `quantity` | unsignedInteger | |
-| `amount` | decimal(10,2) | |
-| `cost_amount` | decimal(10,2) | |
-| `returned_to_stock` | boolean, default true | |
-| timestamps | | |
+| Column              | Type                                        | Notes |
+| ------------------- | ------------------------------------------- | ----- |
+| `id`                | id                                          |       |
+| `sale_refund_id`    | foreignId → sale_refunds, `cascadeOnDelete` |       |
+| `sale_item_id`      | foreignId → sale_items, `restrictOnDelete`  |       |
+| `quantity`          | unsignedInteger                             |       |
+| `amount`            | decimal(10,2)                               |       |
+| `cost_amount`       | decimal(10,2)                               |       |
+| `returned_to_stock` | boolean, default true                       |       |
+| timestamps          |                                             |       |
 
 Models:
+
 - `Sale`: `belongsTo` User (`recordedBy`) and User (`voidedBy`); `hasMany` SaleItem and SaleRefund; `morphMany` StockMovement; `status` cast to `SaleStatus`; `profit()` accessor = `total_amount − total_cost − refunds`; scope `countable()` (excludes voided)
 - `SaleItem`: `belongsTo` Sale and Product (`withTrashed()`); `refundableQuantity(): int`
 - `SaleRefund` / `SaleRefundItem`: matching relations
 - Add `Product::saleItems()` and `App\Support\Money` (deferred from 1.4)
 
 Factories:
+
 - `SaleFactory`: states `voided()`, `soldAt(Carbon)`, `withItems(int)`. The totals are consistent with the items.
 - `SaleItemFactory`, `SaleRefundFactory`, `SaleRefundItemFactory`
 
 ### Phase 1.7: Settings Storage ✅
+
 - Run `composer require spatie/laravel-settings filament/spatie-laravel-settings-plugin:"^4.0"` (approved), publish and run the package's `settings` table migration
 - Settings class `App\Settings\ShopSettings`: `shop_name` (string), `currency` (string, ISO code, default `USD`), `timezone` (string, default `config('app.timezone')`), `low_stock_threshold` (int, default 5)
 - Settings migration `database/settings/…_create_shop_settings.php` with the defaults
 - Switch `Product::globalLowStockThreshold()` to `ShopSettings::low_stock_threshold` and remove `app.low_stock_threshold` from `config/app.php`
 
 ### Phase 1.8: Seeders ✅
-| Seeder | Purpose |
-|--------|---------|
-| `RoleSeeder` | Creates the `owner` and `staff` roles (`firstOrCreate`, idempotent, safe for production) |
-| `OwnerSeeder` | Creates the first Owner from `OWNER_NAME` / `OWNER_EMAIL` / `OWNER_PASSWORD` env (skipped if the email exists) |
-| `CategorySeeder` | Chargers, Cables, Covers, Earphones, Screen Protectors, Power Banks, Accessories |
-| `DemoSeeder` | **Local only:** 1 staff user, ~200 products (incl. some low/out of stock), 30 days of sales with a few voids and refunds, and matching stock movements |
-| `DatabaseSeeder` | Calls Role → Owner → Category; calls Demo when `app()->isLocal()`. Replaces the "Test User" block. |
+
+| Seeder           | Purpose                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RoleSeeder`     | Creates the `owner` and `staff` roles (`firstOrCreate`, idempotent, safe for production)                                                               |
+| `OwnerSeeder`    | Creates the first Owner from `OWNER_NAME` / `OWNER_EMAIL` / `OWNER_PASSWORD` env (skipped if the email exists)                                         |
+| `CategorySeeder` | Chargers, Cables, Covers, Earphones, Screen Protectors, Power Banks, Accessories                                                                       |
+| `DemoSeeder`     | **Local only:** 1 staff user, ~200 products (incl. some low/out of stock), 30 days of sales with a few voids and refunds, and matching stock movements |
+| `DatabaseSeeder` | Calls Role → Owner → Category; calls Demo when `app()->isLocal()`. Replaces the "Test User" block.                                                     |
 
 ### Phase 1 Tests ✅
+
 Covered by the per-model test files rather than a single `tests/Feature/Database/SchemaTest.php`:
+
 - [x] Each factory (incl. all states) creates a valid record — `tests/Feature/Models/*Test.php` factory tests
 - [x] `Product::effectiveLowStockThreshold()` returns the override when set, the global setting otherwise — `ProductTest.php`
 - [x] `Product::lowStock()` scope returns products with quantity ≤ threshold and > 0; `outOfStock()` returns quantity = 0 — `ProductTest.php`
@@ -260,17 +278,22 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 2: Authentication, Roles & Foundations
 
 ### Phase 2.1: Disable Public Registration & Email Verification ✅
+
 **Stories:** US-1.1
+
 - Remove `Features::registration()` and `Features::emailVerification()` from `config/fortify.php`
 - Remove `MustVerifyEmail` from `User`, the `verified` middleware from routes, and the register/verify Inertia pages and links
 - ⚠️ `tests/Feature/Auth/RegistrationTest.php`, `EmailVerificationTest.php` and `VerificationNotificationTest.php` become obsolete. **Ask the user for approval before deleting them**, or rewrite them to assert the routes return 404.
 
 **Tests** (`tests/Feature/Auth/RegistrationDisabledTest.php`):
+
 - [x] `GET /register` returns 404
 - [x] `POST /register` returns 404 and creates no user
 
 ### Phase 2.2: Login for Active Users with Role Redirect ✅
+
 **Stories:** US-1.1. Login, throttling and remember-me already work (Fortify).
+
 - Inactive users are rejected by a custom Fortify pipeline step (`App\Actions\Auth\AttemptToAuthenticateActiveUser`, via `Fortify::authenticateThrough`) instead of `Fortify::authenticateUsing()`, so the guard's timing protection and rehash-on-login are kept. Same generic error as a wrong password.
 - Custom `LoginResponse`: intended URL first, else role home. Owner → `/admin` (Inertia hard visit), Staff and users without a role → `route('sales.create')`. Mapping lives in `App\Actions\Auth\ResolveHomeUrl`.
 - `GET /dashboard` redirects by role in the same way (`DashboardRedirectController`, ignores the intended URL)
@@ -278,6 +301,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Placeholder `GET /sales/new` (`sales.create`, "coming soon" page). **Phase 5.3 replaces it in place.**
 
 **Tests** (`tests/Feature/Auth/AuthenticationTest.php`, `EnsureUserIsActiveTest.php`, `tests/Feature/DashboardTest.php`, `tests/Feature/Sales/SalesCreatePlaceholderTest.php`):
+
 - [x] ✅ (existing) Users can log in and log out; wrong password is rejected; login is rate-limited
 - [x] Owner is redirected to `/admin` after login
 - [x] Staff is redirected to the New Sale page after login
@@ -286,12 +310,16 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] `/dashboard` redirects Owner → `/admin` and Staff → New Sale
 
 ### Phase 2.3: Password Reset ✅
+
 **Stories:** US-1.2. Implemented by the starter kit; covered by `tests/Feature/Auth/PasswordResetTest.php`.
+
 - [ ] ✅ Reset link screen renders; reset link is requested; reset screen renders; password is reset with a valid token
 - [ ] Verify `config/auth.php` `passwords.users.expire` = 60 (already the default)
 
 ### Phase 2.4: Role Access Control ✅
+
 **Stories:** US-1.4
+
 - Middleware alias `role` (spatie `RoleMiddleware`) registered in `bootstrap/app.php`. Always pair it with `auth` (it returns 403, not a redirect, for guests).
 - Policies for `Product`, `Category`, `Sale`, `StockMovement`, `StockReceipt`, `User`: role-only, deny by default, no `Gate::before`. Owner = all abilities, except: `StockMovement` can't be updated/deleted/restored/force-deleted by anyone; an Owner can't delete themselves or a user who has sales. Staff = `viewAny`/`view` on Product, `create` on Sale, and `view` only on Sales they recorded. Domain abilities (void, refund, import, stock) are added in their own phases.
 - `User::canAccessPanel()` (implements `FilamentUser`) returns `isOwner() && is_active`
@@ -299,12 +327,14 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - ⚠️ Not covered by policies: US-1.4 AC2 (no purchase price/profit for Staff) needs explicit field lists in 2.9, 5.2 and 5.4
 
 **Tests** (`tests/Feature/Access/RoleAccessTest.php`, `PolicyTest.php`):
+
 - [x] Staff gets 403 on `/admin`
 - [x] Guest visiting `/admin` is redirected to the Fortify login
 - [x] Owner can open `/admin`
 - [x] Staff gets 403 on every Owner-only route (dataset `ownerOnlyRoutes`: a test-only `auth` + `role:owner` route and `/admin`; later phases append their routes)
 
 ### Phase 2.5: Filament Owner Panel Setup ✅
+
 - ✅ Done in 2.4: panel at `/admin` without `->login()`, guest redirect to `route('login')`, `EnsureUserIsActive` in the panel middleware
 - Brand name from `ShopSettings::shop_name` (read lazily at render time; falls back to `config('app.name')` if settings are missing); `->sidebarCollapsibleOnDesktop()`; sidebar navigation, `maxContentWidth(Width::Full)`, no SPA mode
 - Navigation groups from `App\Enums\AdminNavigationGroup`: Sales, Inventory, Reports, Settings. Empty groups are hidden by Filament, so later resources must use this enum.
@@ -313,11 +343,14 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Default currency for `->money()`: `Table::configureUsing` / `Schema::configureUsing` read `ShopSettings::currency` lazily (falls back to USD). No `Money` formatter needed.
 
 **Tests** (`tests/Feature/Admin/PanelTest.php`, `tests/Unit/Enums/AdminNavigationGroupTest.php`):
+
 - [x] Owner sees the dashboard page with shop name as brand
 - [x] Panel navigation contains a "New Sale" link to `sales.create`
 
 ### Phase 2.6: Staff Account Management (Filament `UserResource`) ✅
+
 **Stories:** US-1.3
+
 - `App\Filament\Resources\Users\UserResource` in the Settings group: list (name, email, role, active, created; active filter), create staff (name, email, password + confirmation), edit name/email, row and header actions Reset password / Deactivate / Activate. No delete action and no view page (`canDelete*` return false).
 - Role is always `staff` on create (`App\Actions\Users\CreateStaffUser`, `findOrCreate` on the role). Forms have no role or `is_active` field.
 - `UserPolicy` abilities `resetPassword`, `deactivate`, `activate`: Owner acting on someone else. Filament `->authorize()` hides them on the Owner's own row, and the action classes (`ResetStaffPassword`, `ChangeUserActivation`) re-check the policy, so forged Livewire calls are refused. Owners can manage other Owners (accepted risk, Phase 2.6 security review).
@@ -325,6 +358,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Activity log: `User` uses `LogsActivity` (log name `users`; only `name`, `email`, `is_active`; dirty only, no empty entries) plus a manual `password_reset` event without properties
 
 **Tests** (`tests/Feature/Admin/UserResourceTest.php`):
+
 - [x] Owner can create a staff user; the created user has only the `staff` role
 - [x] Validation: name/email/password required, email unique
 - [x] Owner can edit staff name and email
@@ -334,49 +368,63 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Staff cannot access the resource (403)
 
 ### Phase 2.7: Profile Management ✅
+
 **Stories:** US-1.5. Profile edit and password change exist (`/settings/profile`, `/settings/security`).
+
 - Self-service account deletion removed: `profile.destroy` route, `ProfileController::destroy`, `ProfileDeleteRequest` and `delete-user.tsx`. `DELETE /settings/profile` now returns 405 (GET/PATCH share the URI). Accounts are managed by the Owner (2.6, no delete). Closes 2.4 security Medium #1.
 - Role-agnostic sidebar cleanup in `app-sidebar.tsx`: nav = New Sale (`sales.create`) + Settings (`profile.edit`); starter-kit Repository/Documentation links removed; logo links to `dashboard` (role redirect, Owner → `/admin`). Role flag, "Admin panel" link and Products link stay in 2.9 / 5.2.
 - Wayfinder output must be regenerated with `--with-form` (without it the `.form` helpers disappear).
 - ⚠️ Open (security Medium, 2.7 review): changing your own email does not require the current password; consider re-authentication + notifying the old address.
 
 **Tests** (`tests/Feature/Settings/*`):
+
 - [x] ✅ (existing) Profile page renders; name/email update; email unique; password change requires current password
 - [x] `DELETE /settings/profile` returns 405 and the user is kept and still authenticated (Owner and Staff). Replaced the two "delete account" tests, with approval.
 - [x] Staff can update own profile (and the self-edit is in the activity log)
 
 ### Phase 2.8: Shop Settings Page ✅
+
 **Stories:** US-7.1, US-5.1 (global threshold)
+
 - Filament settings page `App\Filament\Pages\ManageShop` (spatie settings plugin, `/admin/manage-shop`, Settings group): shop name (required, max 255), currency (select from `App\Enums\Currency`: USD, EUR, GBP, UAH, PLN, CAD, AUD, CHF, JPY; ISO code only, no price conversion), timezone (searchable select, `timezone` rule), global low-stock threshold (int 0–65535, 0 disables low warnings). `canAccess()` and `canEdit()` require an active Owner.
 - `AdminPanelProvider::boot()` sets the display timezone from settings (lazy `FilamentTimezone::set` closure, falls back to `config('app.timezone')` if settings are missing or invalid); storage and `app.timezone` stay UTC
 - Audit: each save that changes something writes one activity entry (log name `settings`, causer = Owner, old/new values of the changed keys only) via `App\Actions\Settings\RecordShopSettingsChange`, inside the save transaction
 - Rule for 6.1/7.1: shop-local periods (e.g. "today") are converted to UTC bounds using `ShopSettings::timezone` (DST-aware start/end of day). The helper is deferred to the first consumer. 2.9 should share the shop timezone (or format dates on the server) for Inertia pages.
 
 **Tests** (`tests/Feature/Admin/ShopSettingsTest.php`, `tests/Feature/Access/RoleAccessTest.php`):
+
 - [x] Owner can update all settings, and the values persist
 - [x] Validation: threshold is an integer ≥ 0; timezone is a valid identifier; currency is a supported code
 - [x] Staff cannot access the page (403); `/admin/manage-shop` appended to `ownerOnlyRoutes`
 
-### Phase 2.9: Shared Inertia Props & Counter Layout ⬜
-- `HandleInertiaRequests` shares `auth.user` (id, name, `is_owner`), `shop` (name, currency) and `lowStockCount` (Owner only)
-- React app layout nav by role: Staff → New Sale, Products, Settings; Owner → also an "Admin panel" link
-- Mobile-first layout: bottom-fixed "New Sale" button on small screens
-- Never share `purchase_price` with Staff: use explicit field lists, not whole models
+### Phase 2.9: Shared Inertia Props & Counter Layout ✅
 
-**Tests** (`tests/Feature/Inertia/SharedPropsTest.php`):
-- [ ] Shared props contain the user's role flag and shop currency
-- [ ] Shared props never contain purchase prices or profit for Staff
+- `HandleInertiaRequests` shares an explicit allow-list, never a whole `User` model: `auth.user` = `{id, name, email, is_owner}` (`null` for guests)
+- `shop` = `{name, currency, timezone}` on every request, read via `App\Support\ShopContext` (falls back to `config('app.name')`, `USD`, `config('app.timezone')`); `AdminPanelProvider` uses the same class
+- `lowStockCount` = low-stock plus out-of-stock products (archived excluded, via the `Product::lowStock()` / `outOfStock()` scopes); Owner only, `null` for Staff and guests and when settings are missing
+- `adminUrl` = Filament admin panel URL; Owner only, `null` otherwise
+- Sidebar by role: New Sale and Settings for everyone; Owner also gets an "Admin panel" link with the low-stock badge. The Products item is deferred to 5.2
+- Mobile-first: bottom-fixed "New Sale" button below `md` (safe-area padded, hidden on `/sales/new`); `viewport-fit=cover` in the viewport meta
+- Never share `purchase_price` or profit with Staff: explicit field lists, not whole models
+
+**Tests** (`tests/Feature/Inertia/SharedPropsTest.php`, `tests/Feature/Support/ShopContextTest.php`):
+
+- [x] Shared props contain the user's role flag and shop currency
+- [x] Shared props never contain purchase prices or profit for Staff
 
 ---
 
 ## Phase 3: Categories & Products (Owner, Filament)
 
 ### Phase 3.1: Category Management ⬜
+
 **Stories:** US-2.1
+
 - `CategoryResource`: list (name, products count), create/edit (name unique), delete with a guard. Deleting a category with products shows a notification and does not delete.
 - Nesting: tree display/parent select (max 3 levels, parent select excludes self and descendants); products count includes descendants; delete refused when the category has children or products; route parent changes through one locked write path and validate parent_id as nullable|integer|exists; map CategoryHierarchyException and DB constraint errors to validation errors/notifications.
 
 **Tests** (`tests/Feature/Admin/CategoryResourceTest.php`):
+
 - [ ] Owner can list categories with product counts
 - [ ] Owner can create and rename a category; duplicate name fails validation
 - [ ] Owner can delete an empty category
@@ -384,7 +432,9 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Staff gets 403
 
 ### Phase 3.2: Create & Edit Product ⬜
+
 **Stories:** US-2.2, US-2.3
+
 - `ProductResource` form: name, category (select + create option), SKU (optional), purchase price, selling price, low-stock threshold override. **Initial quantity on create only.**
 - Warning helper text when selling price < purchase price (does not block)
 - Name unique per category (ignoring archived products)
@@ -394,6 +444,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Never write `quantity` from the form or inline edits; only `ChangeStock` changes it
 
 **Tests** (`tests/Feature/Admin/ProductResourceTest.php`):
+
 - [ ] Owner can create a product with all fields; an `initial` stock movement equal to the quantity is written
 - [ ] Creating a product with quantity 0 writes no movement
 - [ ] Validation: required fields, prices ≥ 0, quantity integer ≥ 0, name unique within category, same name allowed in another category
@@ -403,12 +454,15 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Staff cannot create or edit (403)
 
 ### Phase 3.3: Archive, Delete & Restore Product ⬜
+
 **Stories:** US-2.4
+
 - Delete action: a product with **no** sale items and no movements other than `initial` is force-deleted (with its movements); otherwise it is soft-deleted (archived)
 - `TrashedFilter` labelled "Archived"; restore action; bulk archive
 - Archived products are hidden from the New Sale screen and staff lookup
 
 **Tests** (`tests/Feature/Admin/ProductArchiveTest.php`):
+
 - [ ] A product without history is permanently deleted
 - [ ] A product with sales is archived (soft-deleted), not deleted
 - [ ] An archived product can be restored
@@ -416,7 +470,9 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] The sale history of an archived product still shows its name
 
 ### Phase 3.4: Product List — Search, Filter, Sort & Low-Stock Badges ⬜
+
 **Stories:** US-2.5, US-5.2 (list part)
+
 - Columns: name (searchable), category (filter), purchase price, selling price, quantity (badge: danger at 0, warning when low, sortable)
 - Filters: category, "Low stock", "Out of stock", archived. `->persistFiltersInSession()` + query-string search
 - Hide purchase price on small screens (`->visibleFrom('md')`)
@@ -424,6 +480,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Nesting: category filter includes descendants using `selfAndDescendantIds()`.
 
 **Tests** (`tests/Feature/Admin/ProductListTest.php`):
+
 - [ ] Search by partial, case-insensitive name returns matches only
 - [ ] Category filter returns only that category
 - [ ] "Low stock" filter respects the per-product override and the global threshold
@@ -432,20 +489,23 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Navigation badge equals the number of low + out-of-stock products
 
 ### Phase 3.5: Import Products from Excel/CSV ⬜
+
 **Stories:** US-2.7
+
 - Header action "Import": upload `.xlsx` / `.csv` (max 2 MB), then a column-mapping step (selects pre-filled by header name)
 - `App\Actions\Products\ImportProducts` reads the file with `SimpleExcelReader` and handles each row:
-  - Validate the row
-  - Match by SKU, else by name (case-insensitive, non-archived)
-  - Update or create the product
-  - Create missing categories
-  - Quantity differences go through `ChangeStock` with type `import`
+    - Validate the row
+    - Match by SKU, else by name (case-insensitive, non-archived)
+    - Update or create the product
+    - Create missing categories
+    - Quantity differences go through `ChangeStock` with type `import`
 - Invalid rows are collected and do not stop the import. The summary notification shows created/updated/failed counts.
 - Failed rows are downloadable as CSV (row number + errors) via a signed, temporary route
 - Header action "Download template" (CSV with the expected headers)
 - Nesting: import creates missing categories as root categories, matched case-insensitively by name.
 
 **Tests** (`tests/Feature/Admin/ProductImportTest.php`, using fixture files in `tests/Fixtures/`):
+
 - [ ] CSV import creates new products and categories
 - [ ] XLSX import creates new products
 - [ ] A row matching an existing SKU updates that product
@@ -463,21 +523,26 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 4: Stock Management (Owner, Filament)
 
 ### Phase 4.1: `ChangeStock` Action (core) ⬜
+
 - `App\Actions\Stock\ChangeStock::handle(Product, int $change, StockMovementType, ?User, ?Model $reference, ?StockAdjustmentReason, ?string $note): StockMovement`
 - Runs in a transaction with `lockForUpdate()` on the product. Throws `InsufficientStockException` if the result would be < 0. Updates `quantity` and writes the movement with `quantity_after`.
 
 **Tests** (`tests/Feature/Stock/ChangeStockTest.php`):
+
 - [ ] Positive and negative changes update the quantity and write a movement with the correct `quantity_after`
 - [ ] A change leading to negative stock throws and changes nothing
 - [ ] The reference morph is stored and resolvable
 
 ### Phase 4.2: Receive Stock ⬜
+
 **Stories:** US-3.1
+
 - Filament page `ReceiveStock` with a repeater of lines: product (searchable select), quantity (int ≥ 1), optional new purchase price. Plus an optional note and `received_at` (default now).
 - Save creates a `StockReceipt`, calls `ChangeStock` (`stock_in`) per line and updates `purchase_price` when given
 - Also available as a row action on `ProductResource` (single product) and from the low-stock widget
 
 **Tests** (`tests/Feature/Admin/ReceiveStockTest.php`):
+
 - [ ] Receiving several lines increases each product's quantity
 - [ ] A `StockReceipt` is created with the note and user; each line writes a `stock_in` movement referencing it
 - [ ] An optional purchase price updates the product's purchase price; past sale items are unchanged
@@ -485,22 +550,28 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Staff gets 403
 
 ### Phase 4.3: Manual Stock Adjustment ⬜
+
 **Stories:** US-3.2
+
 - `ProductResource` row action "Adjust stock". Mode is either "change by (+/-)" or "set counted quantity". Reason (enum select) is required; note is required when the reason is `Other`.
 
 **Tests** (`tests/Feature/Admin/StockAdjustmentTest.php`):
+
 - [ ] "Change by −3" decreases the quantity and logs an `adjustment` with reason and note
 - [ ] "Set counted quantity 7" results in quantity 7 with the correct delta logged
 - [ ] An adjustment resulting in negative stock fails validation
 - [ ] The reason is required; the note is required for `Other`
 
 ### Phase 4.4: Stock Movement History ⬜
+
 **Stories:** US-3.3
+
 - `StockMovementResource` (list only, no create/edit/delete) + `StockMovementsRelationManager` on the product
 - Columns: date, product, type badge, change (+/- coloured), quantity after, user, reason/note, reference link (sale → Sale view)
 - Filters: product, type, date range
 
 **Tests** (`tests/Feature/Admin/StockMovementResourceTest.php`):
+
 - [ ] The list shows movements newest first
 - [ ] Filtering by product, type and date range works
 - [ ] There are no create, edit or delete routes or actions
@@ -511,15 +582,18 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 5: Sales Recording (Owner + Staff, Inertia React)
 
 ### Phase 5.1: `RecordSale` Action ⬜
+
 **Stories:** US-4.2, US-4.3
+
 - `App\Actions\Sales\RecordSale::handle(User, array $lines, string $idempotencyKey): Sale`
-  - Runs in a transaction; locks the products in a stable (id) order
-  - Validates that stock is sufficient for all lines, and the whole sale fails if any line is short
-  - Snapshots `unit_price` / `unit_cost` / `product_name`, computes totals in cents and generates `number`
-  - Calls `ChangeStock` (`sale`) per line
+    - Runs in a transaction; locks the products in a stable (id) order
+    - Validates that stock is sufficient for all lines, and the whole sale fails if any line is short
+    - Snapshots `unit_price` / `unit_cost` / `product_name`, computes totals in cents and generates `number`
+    - Calls `ChangeStock` (`sale`) per line
 - The same `idempotency_key` returns the existing sale instead of creating a new one
 
 **Tests** (`tests/Feature/Sales/RecordSaleTest.php`):
+
 - [ ] Creates the sale, items and totals correctly (`total_amount`, `total_cost`)
 - [ ] Decreases stock for each product and writes a `sale` movement referencing the sale
 - [ ] Price snapshots stay unchanged after a later product price edit
@@ -528,14 +602,18 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Archived products cannot be sold
 
 ### Phase 5.2: Product Lookup Page (Staff + Owner) ⬜
+
 **Stories:** US-2.6, US-5.2 (staff indicators)
+
 - `ProductLookupController@index` → Inertia `products/index`. Paginated, with `search` and `category` query params.
 - Props per product: id, name, category, selling_price, quantity, stock_status (`ok|low|out`). **No `purchase_price`**, even for the Owner on this page.
 - Uses an API-resource-style transformer `ProductLookupResource`
 - Use an explicit-field resource (no `parent::toArray()`); test that `purchase_price` is missing
 - Nesting: category filter includes descendants using `selfAndDescendantIds()`.
+- Carry-over from 2.9: add the **Products** nav item to the sidebar (Staff and Owner). It was deferred because no route exists before this phase.
 
 **Tests** (`tests/Feature/Sales/ProductLookupTest.php`):
+
 - [ ] Staff and Owner can view the page
 - [ ] Search and category filter narrow the results
 - [ ] Archived products are excluded
@@ -544,7 +622,9 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Guest is redirected to login
 
 ### Phase 5.3: New Sale Screen ⬜
+
 **Stories:** US-4.1
+
 - `GET /sales/new` (`sales.create`) → Inertia `sales/create`. Props: categories and a fresh `idempotencyKey` (uuid).
 - `GET /sales/products?search=` returns JSON search results (in stock, non-archived; same fields as 5.2). Use the Inertia v3 `useHttp` hook on the client.
 - React page: search box with instant results and a category chip filter; the cart shows lines with +/- buttons and a qty input capped at stock; adding the same product again increments it; remove line; sticky total + "Complete sale" button; large touch targets and no horizontal scroll at 360 px
@@ -552,19 +632,23 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - Nesting: category chips must stay usable at 360 px with nested categories (e.g. show roots, drill down).
 
 **Tests** (`tests/Feature/Sales/NewSalePageTest.php`):
+
 - [ ] Owner and Staff can open the page; it includes an idempotency key
 - [ ] Product search returns only in-stock, non-archived products matching the term
 - [ ] Search results contain no `purchase_price`
 - [ ] Guest is redirected to login
 
 ### Phase 5.4: Complete Sale & Confirmation ⬜
+
 **Stories:** US-4.2
+
 - `POST /sales` (`sales.store`) with `StoreSaleRequest`: `lines` array min 1, `lines.*.product_id` exists and not trashed, `lines.*.quantity` int ≥ 1, `idempotency_key` uuid. Calls `RecordSale`.
 - `InsufficientStockException` becomes a validation error naming the product
 - Redirects to `GET /sales/{sale}/done` (`sales.show`): sale number, lines, total, "New sale" button. Profit is shown only when the user is the Owner.
 - Staff may view only sales they recorded, and only on this confirmation page
 
 **Tests** (`tests/Feature/Sales/StoreSaleTest.php`):
+
 - [ ] Staff can record a sale and is redirected to the confirmation page; the sale is attributed to them
 - [ ] Validation: empty lines, a quantity of 0, an unknown product and an archived product are rejected
 - [ ] Quantity above stock returns a validation error, and no sale or stock change happens
@@ -579,12 +663,15 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 6: Sales History & Corrections (Owner, Filament)
 
 ### Phase 6.1: Sales History ⬜
+
 **Stories:** US-6.3
+
 - `SaleResource` list: number, sold_at (shop timezone), recorded by, items count, total, profit, status badge
 - Filters: date range with presets (Today, Yesterday, This week, This month, Custom), status, user. Default sort is newest first.
 - Summary row: revenue, profit and count for the filtered, non-voided sales (refunds deducted)
 
 **Tests** (`tests/Feature/Admin/SaleResourceListTest.php`):
+
 - [ ] Lists sales newest first
 - [ ] The date filter "Today" uses the shop timezone (a sale at 23:30 local time is on the correct day)
 - [ ] Status and user filters work
@@ -592,19 +679,25 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Staff gets 403
 
 ### Phase 6.2: Sale Details ⬜
+
 **Stories:** US-6.4
+
 - `ViewSale` infolist: header data; items with qty, unit price, unit cost, line total, line profit; totals; void info; refunds list (date, user, reason, items, amount)
 
 **Tests** (`tests/Feature/Admin/SaleViewTest.php`):
+
 - [ ] Shows all lines with snapshotted prices and correct line profit
 - [ ] Shows the void and refund history when present
 
 ### Phase 6.3: Void Sale ⬜
+
 **Stories:** US-4.4
+
 - `App\Actions\Sales\VoidSale`: only for status `completed`, reason required. In a transaction it restores the stock of each item (minus already refunded quantities) via `ChangeStock` (`void`), sets status/voided_at/voided_by/void_reason and logs activity.
 - Filament action with a confirmation modal; hidden unless the sale is voidable
 
 **Tests** (`tests/Feature/Admin/VoidSaleTest.php`):
+
 - [ ] Voiding restores all quantities and writes `void` movements referencing the sale
 - [ ] Status becomes `voided` with reason, user and timestamp
 - [ ] A voided sale is excluded from dashboard totals
@@ -614,16 +707,19 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Staff cannot void (403)
 
 ### Phase 6.4: Refund Items ⬜
+
 **Stories:** US-4.5
+
 - `App\Actions\Sales\RefundSale`: takes `[sale_item_id => qty]`, `returnToStock` (default true) and a reason
-  - Validates qty ≤ `refundableQuantity`
-  - Creates `SaleRefund` + items with amounts from the snapshots
-  - Increments `refunded_quantity`
-  - Restores stock via `ChangeStock` (`refund`) when `returnToStock` is true
-  - Sets status to `partially_refunded` / `refunded`
+    - Validates qty ≤ `refundableQuantity`
+    - Creates `SaleRefund` + items with amounts from the snapshots
+    - Increments `refunded_quantity`
+    - Restores stock via `ChangeStock` (`refund`) when `returnToStock` is true
+    - Sets status to `partially_refunded` / `refunded`
 - Filament action with a repeater of the sale's lines
 
 **Tests** (`tests/Feature/Admin/RefundSaleTest.php`):
+
 - [ ] A partial refund of one line sets status `partially_refunded` and the correct refund amount and cost
 - [ ] Refunding everything sets status `refunded`
 - [ ] Refunding more than the refundable quantity fails validation
@@ -637,10 +733,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 7: Dashboard & Alerts (Owner, Filament)
 
 ### Phase 7.1: `SalesReport` Query Service ⬜
+
 - `App\Services\SalesReport`: `summary(CarbonPeriod): array{revenue, profit, sales_count, items_sold}` and `topProducts(CarbonPeriod, int $limit)`
 - Revenue/profit = non-voided sales in the period by `sold_at`, minus refunds in the period by `refunded_at`. Periods are built in the shop timezone.
 
 **Tests** (`tests/Feature/Reports/SalesReportTest.php`):
+
 - [ ] Revenue and profit are summed correctly across several sales
 - [ ] Voided sales are excluded
 - [ ] Refunds are deducted on the refund date
@@ -648,35 +746,46 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] Top products are ordered by net quantity sold (refunds deducted) and include revenue and profit
 
 ### Phase 7.2: Today's Summary Widget ⬜
+
 **Stories:** US-6.1
+
 - `StatsOverviewWidget`: Today's revenue, profit, sales count and items sold, each with a % change vs yesterday. Stacks on mobile.
 
 **Tests** (`tests/Feature/Admin/DashboardStatsTest.php`):
+
 - [ ] The widget shows today's totals from `SalesReport`
 - [ ] The comparison shows the correct % change vs yesterday (including when yesterday was 0)
 - [ ] Staff cannot see the dashboard (403 on `/admin`)
 
 ### Phase 7.3: Top-Selling Products Widget ⬜
+
 **Stories:** US-6.2
+
 - Table widget with a period filter (Today, Last 7 days, This month); top 10; columns: product, qty, revenue, profit
 
 **Tests** (`tests/Feature/Admin/TopProductsWidgetTest.php`):
+
 - [ ] Shows products ordered by quantity for the selected period
 - [ ] Changing the period changes the results
 
 ### Phase 7.4: Low-Stock Widget ⬜
+
 **Stories:** US-5.2
+
 - Table widget: low and out-of-stock products, lowest quantity first; row action "Receive stock"
 
 **Tests** (`tests/Feature/Admin/LowStockWidgetTest.php`):
+
 - [ ] Lists only low/out-of-stock products, ordered by quantity ascending
 - [ ] Changing the global threshold changes which products appear (products with an override are unaffected)
 - [ ] The "Receive stock" action increases quantity, and the product drops off the list when above its threshold
 
 ### Phase 7.5: Sales Trend Chart (optional) ⬜
+
 - Filament `ChartWidget` (built-in) showing revenue per day for the last 30 days via `SalesReport`
 
 **Tests:**
+
 - [ ] The chart data has 30 points, including zero-sales days
 
 ---
@@ -684,24 +793,29 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 8: Hardening & Release
 
 ### Phase 8.1: Activity Log Viewer ⬜
+
 - Filament page or resource listing `activity_log` (date, user, subject, event, changes). Owner only, read-only.
 
 **Tests** (`tests/Feature/Admin/ActivityLogTest.php`):
+
 - [ ] Price edits, user deactivation and void/refund entries appear with old/new values
 - [ ] Staff gets 403
 
 ### Phase 8.2: Mobile & UX Polish ⬜
+
 - Verify all Filament pages and Inertia pages at a 360 px width (no horizontal scroll). The key flows are New Sale, Receive Stock and the product list.
 - Optional PWA manifest + icons so the counter phone can "Add to home screen" (render hook in the Filament panel + `<link rel="manifest">` in the Inertia root view)
 - No automated tests (layout-only); manual checklist
 
 ### Phase 8.3: Production Readiness ⬜
+
 - `.env.example`: `OWNER_*` and MySQL variables; `APP_TIMEZONE`
 - Deploy steps: `migrate --force`, `db:seed --class=RoleSeeder`, `OwnerSeeder`, `CategorySeeder`
 - Backups: recommend `spatie/laravel-backup` (**needs approval**, not installed)
 - Run the complete suite `php artisan test --compact`, `vendor/bin/pint`, Larastan and `filacheck`
 
 **Tests:**
+
 - [ ] Full test suite green
 
 ---
@@ -709,13 +823,16 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 ## Phase 9: Nice-to-Have (Low Priority)
 
 ### Phase 9.1: Discount per Sale ⬜
+
 **Stories:** US-8.1
+
 - Migration: add `subtotal_amount` decimal(10,2), `discount_type` string(10) nullable (comment `fixed, percent` → enum `DiscountType`), `discount_value` decimal(10,2) nullable and `discount_amount` decimal(10,2) default 0 to `sales`. Backfill `subtotal_amount = total_amount`.
 - `RecordSale` accepts an optional discount: `total_amount = subtotal − discount`. Refunds are pro-rated by the discount ratio.
 - New Sale UI: discount toggle (amount / %), with subtotal, discount and total shown
 - ShopSettings `max_staff_discount_percent` (optional)
 
 **Tests** (`tests/Feature/Sales/SaleDiscountTest.php`):
+
 - [ ] A fixed discount reduces the total; profit uses the discounted total
 - [ ] A percent discount is computed correctly with rounding to cents
 - [ ] A discount greater than the subtotal is rejected
@@ -723,12 +840,15 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [ ] A refund on a discounted sale refunds the pro-rated amount
 
 ### Phase 9.2: SKU / Barcode Lookup ⬜
+
 **Stories:** US-8.2 (the `sku` column already exists from Phase 1.4)
+
 - Product search (Filament list, lookup page, New Sale search) also matches the exact SKU
 - `GET /sales/products/by-sku/{sku}` returns the product JSON, or 404 "Product not found"
 - New Sale "Scan" button uses the phone camera (`html5-qrcode` JS library, **needs approval**) to call the endpoint and add the product to the cart
 
 **Tests** (`tests/Feature/Sales/SkuLookupTest.php`):
+
 - [ ] Search by exact SKU returns the product in the lookup and New Sale search
 - [ ] `by-sku` returns the product for a known SKU (no `purchase_price`)
 - [ ] `by-sku` returns 404 for an unknown SKU
@@ -739,34 +859,34 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Appendix: Story → Task Map
 
-| Story | Tasks |
-|-------|-------|
-| US-1.1 Login | 2.1 ✅, 2.2 ✅ |
-| US-1.2 Password Reset | 2.3 ✅ |
-| US-1.3 Manage Staff | 1.2 ✅, 2.6 ✅ |
-| US-1.4 Role Access | 2.4 ✅, 2.5 ✅, 2.9, 5.2, 5.4 |
-| US-1.5 Profile | 2.7 ✅ |
-| US-2.1 Categories | 1.3, 3.1 |
-| US-2.2 Add Product | 1.4, 3.2 |
-| US-2.3 Edit Product | 3.2 |
-| US-2.4 Archive Product | 3.3 |
-| US-2.5 Search/Filter | 3.4 |
-| US-2.6 Staff Lookup | 5.2 |
-| US-2.7 Import | 3.5 |
-| US-3.1 Receive Stock | 1.5, 4.1, 4.2 |
-| US-3.2 Adjustment | 4.3 |
-| US-3.3 Movement History | 4.4 |
-| US-4.1 New Sale Screen | 5.3 |
-| US-4.2 Complete Sale | 5.1, 5.4 |
-| US-4.3 Stock Decrease | 4.1, 5.1 |
-| US-4.4 Void | 6.3 |
-| US-4.5 Refund | 6.4 |
-| US-5.1 Threshold | 1.4, 1.7, 2.8 ✅ |
-| US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4 |
-| US-6.1 Today's Summary | 7.1, 7.2 |
-| US-6.2 Top Sellers | 7.1, 7.3 |
-| US-6.3 Sales History | 6.1 |
-| US-6.4 Sale Details | 6.2 |
-| US-7.1 Shop Settings | 1.7, 2.8 ✅ |
-| US-8.1 Discount | 9.1 |
-| US-8.2 SKU/Barcode | 9.2 |
+| Story                      | Tasks                         |
+| -------------------------- | ----------------------------- |
+| US-1.1 Login               | 2.1 ✅, 2.2 ✅                |
+| US-1.2 Password Reset      | 2.3 ✅                        |
+| US-1.3 Manage Staff        | 1.2 ✅, 2.6 ✅                |
+| US-1.4 Role Access         | 2.4 ✅, 2.5 ✅, 2.9, 5.2, 5.4 |
+| US-1.5 Profile             | 2.7 ✅                        |
+| US-2.1 Categories          | 1.3, 3.1                      |
+| US-2.2 Add Product         | 1.4, 3.2                      |
+| US-2.3 Edit Product        | 3.2                           |
+| US-2.4 Archive Product     | 3.3                           |
+| US-2.5 Search/Filter       | 3.4                           |
+| US-2.6 Staff Lookup        | 5.2                           |
+| US-2.7 Import              | 3.5                           |
+| US-3.1 Receive Stock       | 1.5, 4.1, 4.2                 |
+| US-3.2 Adjustment          | 4.3                           |
+| US-3.3 Movement History    | 4.4                           |
+| US-4.1 New Sale Screen     | 5.3                           |
+| US-4.2 Complete Sale       | 5.1, 5.4                      |
+| US-4.3 Stock Decrease      | 4.1, 5.1                      |
+| US-4.4 Void                | 6.3                           |
+| US-4.5 Refund              | 6.4                           |
+| US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
+| US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
+| US-6.1 Today's Summary     | 7.1, 7.2                      |
+| US-6.2 Top Sellers         | 7.1, 7.3                      |
+| US-6.3 Sales History       | 6.1                           |
+| US-6.4 Sale Details        | 6.2                           |
+| US-7.1 Shop Settings       | 1.7, 2.8 ✅                   |
+| US-8.1 Discount            | 9.1                           |
+| US-8.2 SKU/Barcode         | 9.2                           |

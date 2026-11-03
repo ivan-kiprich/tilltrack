@@ -5,22 +5,22 @@ This is a planning pass only. No project source files have been changed.
 
 ## 1. Scope after decisions
 
-| BA item | Status in this phase | Reason |
-|---------|----------------------|--------|
-| FR-1 `products` table | Implement: complete migration (columns, FK, indexes, `down()`) | User preference from 1.2/1.3 |
-| FR-2 `Product` model, `category()`, casts, SoftDeletes; `Category::products()` | Implement | 1.3 D6 obligation |
-| FR-3 `effectiveLowStockThreshold()`, `isLowStock()`, `isOutOfStock()`, scopes `lowStock()` / `outOfStock()` | Implement | Decision 2 |
-| FR-4 global threshold read fresh on every evaluation | Implement as one config seam | Decision 1 |
-| FR-5 `ProductFactory` + 4 states | Implement | |
-| FR-6 FK restrict, unique SKU, no DB name uniqueness | Implement (DB level) | |
-| `quantity` not fillable | Implement | Decision 3 |
-| Blank SKU normalised to null; name trimmed | Implement (model mutators) | Brief, BA G-4 / D-4 |
-| `hasMany StockMovement` / `hasMany SaleItem` | **Deferred** to 1.5 / 1.6. No stubs | Brief |
-| `App\Support\Money` | **Not in 1.4** (recommended for 1.6) | Brief |
-| `LogsActivity` on Product | **Not in 1.4** (3.2) | Brief |
-| Seeders, policies, Filament, `ChangeStock`, `ShopSettings` | Not in scope | 1.8, 2.4, 3.x, 4.1, 1.7 |
-| Tests | Not written by backend; see section 7 for QA | User preference |
-| Docs (`docs/project-phases.md`) | Not edited by backend | User preference |
+| BA item                                                                                                     | Status in this phase                                           | Reason                       |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------- |
+| FR-1 `products` table                                                                                       | Implement: complete migration (columns, FK, indexes, `down()`) | User preference from 1.2/1.3 |
+| FR-2 `Product` model, `category()`, casts, SoftDeletes; `Category::products()`                              | Implement                                                      | 1.3 D6 obligation            |
+| FR-3 `effectiveLowStockThreshold()`, `isLowStock()`, `isOutOfStock()`, scopes `lowStock()` / `outOfStock()` | Implement                                                      | Decision 2                   |
+| FR-4 global threshold read fresh on every evaluation                                                        | Implement as one config seam                                   | Decision 1                   |
+| FR-5 `ProductFactory` + 4 states                                                                            | Implement                                                      |                              |
+| FR-6 FK restrict, unique SKU, no DB name uniqueness                                                         | Implement (DB level)                                           |                              |
+| `quantity` not fillable                                                                                     | Implement                                                      | Decision 3                   |
+| Blank SKU normalised to null; name trimmed                                                                  | Implement (model mutators)                                     | Brief, BA G-4 / D-4          |
+| `hasMany StockMovement` / `hasMany SaleItem`                                                                | **Deferred** to 1.5 / 1.6. No stubs                            | Brief                        |
+| `App\Support\Money`                                                                                         | **Not in 1.4** (recommended for 1.6)                           | Brief                        |
+| `LogsActivity` on Product                                                                                   | **Not in 1.4** (3.2)                                           | Brief                        |
+| Seeders, policies, Filament, `ChangeStock`, `ShopSettings`                                                  | Not in scope                                                   | 1.8, 2.4, 3.x, 4.1, 1.7      |
+| Tests                                                                                                       | Not written by backend; see section 7 for QA                   | User preference              |
+| Docs (`docs/project-phases.md`)                                                                             | Not edited by backend                                          | User preference              |
 
 **No HTTP surface.** No controllers, Form Requests, policies, routes or `Inertia::render` calls. There is **no Inertia props contract** in this phase; the frontend aspect has nothing to consume.
 
@@ -38,18 +38,18 @@ This is a planning pass only. No project source files have been changed.
 
 ### Create
 
-| File | Purpose | How |
-|------|---------|-----|
-| `app/Models/Product.php` | Model: SoftDeletes, `category()`, casts, mutators, global-threshold seam, stock-status helpers and scopes | `php artisan make:model Product -mf --no-interaction`, then rewritten to conventions |
-| `database/migrations/2026_09_30_HHMMSS_create_products_table.php` | Full `products` schema | Generated by the command above (timestamp sorts after `2026_09_30_004943_create_categories_table`) |
-| `database/factories/ProductFactory.php` | Realistic defaults + `lowStock()`, `outOfStock()`, `withThreshold(int)`, `withSku()` | Generated by the command above |
+| File                                                              | Purpose                                                                                                   | How                                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `app/Models/Product.php`                                          | Model: SoftDeletes, `category()`, casts, mutators, global-threshold seam, stock-status helpers and scopes | `php artisan make:model Product -mf --no-interaction`, then rewritten to conventions               |
+| `database/migrations/2026_09_30_HHMMSS_create_products_table.php` | Full `products` schema                                                                                    | Generated by the command above (timestamp sorts after `2026_09_30_004943_create_categories_table`) |
+| `database/factories/ProductFactory.php`                           | Realistic defaults + `lowStock()`, `outOfStock()`, `withThreshold(int)`, `withSku()`                      | Generated by the command above                                                                     |
 
 ### Modify
 
-| File | Change | Why |
-|------|--------|-----|
-| `app/Models/Category.php` | Add `products(): HasMany<Product, $this>` and `@property-read Collection<int, Product> $products` | Deferred from 1.3 (D6) |
-| `config/app.php` | Add one key `'low_stock_threshold' => 5` with a docblock comment | Decision 1: config seam in an **existing** config file (no new file) |
+| File                      | Change                                                                                            | Why                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `app/Models/Category.php` | Add `products(): HasMany<Product, $this>` and `@property-read Collection<int, Product> $products` | Deferred from 1.3 (D6)                                               |
+| `config/app.php`          | Add one key `'low_stock_threshold' => 5` with a docblock comment                                  | Decision 1: config seam in an **existing** config file (no new file) |
 
 Not touched: `.env`, `.env.example`, `phpstan.neon`, `DatabaseSeeder`, `AppServiceProvider`, routes, frontend, docs, tests.
 
@@ -74,6 +74,7 @@ Schema::create('products', function (Blueprint $table) {
     $table->softDeletes();
 });
 ```
+
 `down()`: `Schema::dropIfExists('products');`
 
 - `->index()` on `category_id` is explicit because SQLite does not index FK columns automatically (same as `categories.parent_id` in 1.3). On MySQL the FK reuses it.
@@ -103,6 +104,7 @@ Add near the end of the array:
 ### 4.3 Model `App\Models\Product`
 
 Class shape:
+
 - `declare(strict_types=1)`, `final class Product extends Model`
 - `use HasFactory; use SoftDeletes;` with `/** @use HasFactory<ProductFactory> */`
 - `#[Fillable(['category_id', 'name', 'sku', 'purchase_price', 'selling_price', 'low_stock_threshold'])]` — **no `quantity`** (Decision 3).
@@ -112,6 +114,7 @@ Class shape:
 - No `$hidden` (brief: do not hide `purchase_price`; Filament edit forms rely on `attributesToArray()`).
 
 `casts()`:
+
 ```php
 return [
     'category_id' => 'integer',
@@ -121,19 +124,23 @@ return [
     'low_stock_threshold' => 'integer',
 ];
 ```
+
 (`deleted_at` datetime cast is added by `SoftDeletes`.)
 
 Mutators:
+
 - `name(): Attribute<string, string>` — `set: fn (string $value): string => mb_trim($value)` (same as `Category`).
 - `sku(): Attribute<string|null, string|null>` — `set:` trim; if the trimmed value is `''` return `null`. Signature accepts `?string`. Case is preserved (no upper-casing; out of scope, noted for 3.2 / 9.2).
 
 Relation:
+
 ```php
 /** @return BelongsTo<Category, $this> */
 public function category(): BelongsTo { return $this->belongsTo(Category::class); }
 ```
 
 Global-threshold seam (the single place, Decision 1):
+
 ```php
 /**
  * The shop-wide low-stock threshold, read fresh on every call.
@@ -144,9 +151,11 @@ public static function globalLowStockThreshold(): int
     return config()->integer('app.low_stock_threshold', 5);
 }
 ```
+
 - `public static` so later consumers (2.8 settings hint, 7.4 widget) can read it without an instance. Not memoised (no static property, no model attribute) -> FR-4.
 
 Stock-status helpers (Decision 2):
+
 ```php
 public function effectiveLowStockThreshold(): int
 {
@@ -163,10 +172,12 @@ public function isLowStock(): bool
     return $this->quantity > 0 && $this->quantity <= $this->effectiveLowStockThreshold();
 }
 ```
+
 - `??` only falls back on `null`, so an override of `0` is a real value (never low, only out).
 - Low and out are mutually exclusive by construction (`> 0` vs `=== 0`).
 
 Scopes (same semantics as the helpers):
+
 ```php
 /** @param Builder<Product> $query */
 #[Scope]
@@ -188,6 +199,7 @@ protected function outOfStock(Builder $query): void
     $query->where($query->qualifyColumn('quantity'), 0);
 }
 ```
+
 - The global value is **bound** (`?`), never interpolated; it is read when the scope is applied (query build time), which is "on every evaluation" for FR-4.
 - Columns are qualified (`products.quantity`) so the scope is safe with joins (3.4 category filters, 7.4 widget).
 - Wrapped in a nested `where` so it cannot leak OR conditions when combined with other constraints (Story 3).
@@ -203,6 +215,7 @@ No `stockMovements()`, `saleItems()`, `LogsActivity`, or `Money` usage.
 /** @return HasMany<Product, $this> */
 public function products(): HasMany { return $this->hasMany(Product::class); }
 ```
+
 Plus `@property-read Collection<int, Product> $products` in the class PHPDoc. Placed after `children()`.
 
 ### 4.5 `ProductFactory`
@@ -210,6 +223,7 @@ Plus `@property-read Collection<int, Product> $products` in the class PHPDoc. Pl
 `final class ProductFactory extends Factory`, `@extends Factory<Product>`, one-line PHPDoc per state.
 
 `definition()`:
+
 - `category_id` => `Category::factory()`
 - `name` => `Str::title(fake()->unique()->words(3, true))` (unique to avoid collisions in large `count()`).
 - Prices computed in integer cents to avoid float noise and to guarantee `selling >= purchase`:
@@ -219,6 +233,7 @@ Plus `@property-read Collection<int, Product> $products` in the class PHPDoc. Pl
 - `low_stock_threshold` => `null`, `sku` => `null`.
 
 States:
+
 - `lowStock()` => `['quantity' => 1]`. Deterministic and order-independent: low for every effective threshold >= 1, so it also works in `withThreshold(3)->lowStock()` and `lowStock()->withThreshold(3)`, and when a test raises the global value. Limitation documented in the PHPDoc: with an effective threshold of `0` no quantity can be low.
 - `outOfStock()` => `['quantity' => 0]`.
 - `withThreshold(int $threshold)` => `['low_stock_threshold' => $threshold]`.
@@ -237,54 +252,33 @@ States:
 
 ## 6. Design decisions
 
-| # | Decision | Rationale |
-|---|----------|-----------|
-| D1 | Global-threshold seam = `Product::globalLowStockThreshold()` reading `config()->integer('app.low_stock_threshold', 5)`; key lives in existing `config/app.php`, no env var | Decision 1; single rewiring point for 1.7; no new config file; typed read passes PHPStan; test-overridable via `config([...])` |
-| D2 | Seam is a static method on `Product`, not a new `App\Support`/service class | No new base folder without approval; smallest surface; 1.7 changes one method body |
-| D3 | Scopes use a bound `COALESCE(products.low_stock_threshold, ?)`, qualified columns, nested `where` | Matches phases doc; injection-safe; join-safe; no OR leakage |
-| D4 | `quantity` not fillable + `$attributes['quantity'] = 0` | Decision 3; helpers are correct on fresh instances; factories unaffected (unguarded) |
-| D5 | SKU mutator: trim, blank -> null; name mutator: trim | Prevents `""` collisions on the unique index (G-4); matches Category name precedent |
-| D6 | `lowStock()` state sets `quantity = 1` rather than forcing a threshold | Deterministic, order-independent, does not silently add an override that would hide global-threshold behaviour in consumer tests |
-| D7 | Prices generated in cents and formatted as strings | Guarantees 2 decimals and `selling >= purchase` without `Money` (deferred) |
+| #   | Decision                                                                                                                                                                   | Rationale                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Global-threshold seam = `Product::globalLowStockThreshold()` reading `config()->integer('app.low_stock_threshold', 5)`; key lives in existing `config/app.php`, no env var | Decision 1; single rewiring point for 1.7; no new config file; typed read passes PHPStan; test-overridable via `config([...])`   |
+| D2  | Seam is a static method on `Product`, not a new `App\Support`/service class                                                                                                | No new base folder without approval; smallest surface; 1.7 changes one method body                                               |
+| D3  | Scopes use a bound `COALESCE(products.low_stock_threshold, ?)`, qualified columns, nested `where`                                                                          | Matches phases doc; injection-safe; join-safe; no OR leakage                                                                     |
+| D4  | `quantity` not fillable + `$attributes['quantity'] = 0`                                                                                                                    | Decision 3; helpers are correct on fresh instances; factories unaffected (unguarded)                                             |
+| D5  | SKU mutator: trim, blank -> null; name mutator: trim                                                                                                                       | Prevents `""` collisions on the unique index (G-4); matches Category name precedent                                              |
+| D6  | `lowStock()` state sets `quantity = 1` rather than forcing a threshold                                                                                                     | Deterministic, order-independent, does not silently add an override that would hide global-threshold behaviour in consumer tests |
+| D7  | Prices generated in cents and formatted as strings                                                                                                                         | Guarantees 2 decimals and `selling >= purchase` without `Money` (deferred)                                                       |
 
 ## 7. Intended test cases (input for QA; backend writes none)
 
 Suggested file: `tests/Feature/Models/ProductTest.php` (1.2/1.3 precedent); the FK-restrict cases may live there or in `CategoryTest.php`.
 
 Schema
+
 1. `products` columns equal the FR-1 set; `sku`, `low_stock_threshold`, `deleted_at` nullable, others not; `quantity` default 0.
 2. Indexes: unique on `sku`; non-unique on `name`, `quantity`, `category_id`.
 3. FK `category_id` -> `categories.id`, `on_delete = restrict`.
 
-Integrity
-4. Deleting a category with an active product throws `QueryException`; both rows remain.
-5. Same with only an archived product.
-6. Deleting an empty category still succeeds.
-7. Duplicate non-null SKU throws `UniqueConstraintViolationException`, including against an archived product's SKU.
-8. Two products with null SKU are allowed; two with `sku = '  '` / `''` are both stored as null (mutator).
-9. Two products with the same name in the same category are allowed (no DB constraint); name is trimmed.
-10. A product can belong to a level-3 category.
+Integrity 4. Deleting a category with an active product throws `QueryException`; both rows remain. 5. Same with only an archived product. 6. Deleting an empty category still succeeds. 7. Duplicate non-null SKU throws `UniqueConstraintViolationException`, including against an archived product's SKU. 8. Two products with null SKU are allowed; two with `sku = '  '` / `''` are both stored as null (mutator). 9. Two products with the same name in the same category are allowed (no DB constraint); name is trimmed. 10. A product can belong to a level-3 category.
 
-Model API
-11. `$product->category` and `$category->products` resolve; archived products excluded from `products` by default, present via `withTrashed()`.
-12. Prices read back as 2-decimal strings (e.g. `'12.50'`); `quantity` and `low_stock_threshold` are ints.
-13. `quantity` is not mass-assignable: `Product::create([... 'quantity' => 50])` stores 0; `new Product()` has `quantity === 0`.
-14. Soft delete sets `deleted_at`, hides from `Product::query()`; `restore()` brings it back.
+Model API 11. `$product->category` and `$category->products` resolve; archived products excluded from `products` by default, present via `withTrashed()`. 12. Prices read back as 2-decimal strings (e.g. `'12.50'`); `quantity` and `low_stock_threshold` are ints. 13. `quantity` is not mass-assignable: `Product::create([... 'quantity' => 50])` stores 0; `new Product()` has `quantity === 0`. 14. Soft delete sets `deleted_at`, hides from `Product::query()`; `restore()` brings it back.
 
-Threshold / stock status
-15. `effectiveLowStockThreshold()`: null override -> global (5); override 2 -> 2 regardless of global; override 0 -> 0.
-16. Changing `config(['app.low_stock_threshold' => 10])` changes `effectiveLowStockThreshold()` on the **same instance** and changes `lowStock()` results without re-instantiation; overridden products unaffected.
-17. Global 5, quantities {0,1,5,6}: `lowStock()` = {1,5}, `outOfStock()` = {0}.
-18. qty 3 + override 2 -> in neither scope; qty 8 + override 10 -> in `lowStock()`.
-19. Threshold 0 (override, and separately global): qty 0 -> out, not low; qty 1 -> neither.
-20. For every fixture: `isLowStock()` equals `lowStock()` membership and `isOutOfStock()` equals `outOfStock()` membership (dataset-driven).
-21. Archived product with qty 0 is not returned by either scope.
-22. `lowStock()` combined with `whereIn('category_id', $category->selfAndDescendantIds())` returns the intersection; also with `orWhere` added afterwards on the outer query does not break the scope's grouping.
+Threshold / stock status 15. `effectiveLowStockThreshold()`: null override -> global (5); override 2 -> 2 regardless of global; override 0 -> 0. 16. Changing `config(['app.low_stock_threshold' => 10])` changes `effectiveLowStockThreshold()` on the **same instance** and changes `lowStock()` results without re-instantiation; overridden products unaffected. 17. Global 5, quantities {0,1,5,6}: `lowStock()` = {1,5}, `outOfStock()` = {0}. 18. qty 3 + override 2 -> in neither scope; qty 8 + override 10 -> in `lowStock()`. 19. Threshold 0 (override, and separately global): qty 0 -> out, not low; qty 1 -> neither. 20. For every fixture: `isLowStock()` equals `lowStock()` membership and `isOutOfStock()` equals `outOfStock()` membership (dataset-driven). 21. Archived product with qty 0 is not returned by either scope. 22. `lowStock()` combined with `whereIn('category_id', $category->selfAndDescendantIds())` returns the intersection; also with `orWhere` added afterwards on the outer query does not break the scope's grouping.
 
-Factory
-23. Default: has a category, null SKU, null threshold, not low, not out, `selling_price >= purchase_price`, prices match `/^\d+\.\d{2}$/`.
-24. `lowStock()` -> `isLowStock()` true; `outOfStock()` -> quantity 0 and `isOutOfStock()` true; `withThreshold(3)` -> 3; `withThreshold(3)->lowStock()` valid and low.
-25. `withSku()->count(20)` -> 20 distinct non-null SKUs, each <= 64 chars.
+Factory 23. Default: has a category, null SKU, null threshold, not low, not out, `selling_price >= purchase_price`, prices match `/^\d+\.\d{2}$/`. 24. `lowStock()` -> `isLowStock()` true; `outOfStock()` -> quantity 0 and `isOutOfStock()` true; `withThreshold(3)` -> 3; `withThreshold(3)->lowStock()` valid and low. 25. `withSku()->count(20)` -> 20 distinct non-null SKUs, each <= 64 chars.
 
 ## 8. Risks and edge cases
 

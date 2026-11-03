@@ -5,6 +5,7 @@ Original request: implement Phase 1.6 from @docs/project-phases.md
 Implement **Phase 1.6: Sales** exactly as specified in `docs/project-phases.md` (section "Phase 1.6: Sales", lines ~163-231), following the Phase 1 general conventions (lines ~41-51) and the Money architecture decision (line ~23).
 
 ## Scope
+
 - Migrations `sales`, `sale_items`, `sale_refunds`, `sale_refund_items` (types, DB comments, FK actions, indexes per spec)
 - Models `Sale`, `SaleItem`, `SaleRefund`, `SaleRefundItem` with relations, casts (SaleStatus, decimal:2), `Sale::profit()` accessor (total_amount − total_cost − refunds' (amount − cost_amount)), `Sale::countable()` scope, `SaleItem::refundableQuantity()`
 - `Sale::stockMovements()` morphMany (as `reference`); `SaleRefund::stockMovements()` likewise (refund movements reference a SaleRefund)
@@ -16,6 +17,7 @@ Implement **Phase 1.6: Sales** exactly as specified in `docs/project-phases.md` 
 - Tests incl. Phase 1 test items relevant here: factories/states valid, soft-deleted product still loads via `SaleItem::product`, `Money::toCents('12.50') === 1250` / `Money::fromCents(1250) === '12.50'` unit test
 
 ## Context from Phase 1.5 (commit 742697f)
+
 - Morph map is enforced app-wide in `app/Providers/AppServiceProvider.php::configureMorphMap()`.
 - Security recommendation (Medium, deferred): set morph references via `reference()->associate()` rather than mass-assigning `reference_type`.
 - Default `php` is 7.4; use `/usr/bin/php8.5` (with `XDEBUG_MODE=off` except coverage).

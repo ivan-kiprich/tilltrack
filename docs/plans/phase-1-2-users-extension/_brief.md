@@ -5,6 +5,7 @@ Implement **Phase 1.2: Users Extension** from `docs/project-phases.md` (lines 65
 Original request: "read phase 1.2 from @docs/project-phases.md and work on it"
 
 Scope per the phases doc:
+
 - Migration `add_is_active_to_users_table`: `is_active` boolean, default `true`, indexed (deactivated users cannot log in, US-1.3).
 - Model `User`: add spatie `HasRoles` trait; `is_active` in fillable/casts; helpers `isOwner(): bool` / `isStaff(): bool` (backed by `App\Enums\Role`); relations `sales()` and `stockMovements()`.
 - `UserFactory`: states `owner()`, `staff()` (assign role in `afterCreating`), `inactive()`; default `email_verified_at = now()`.

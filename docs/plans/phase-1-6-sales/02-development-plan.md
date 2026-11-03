@@ -3,17 +3,20 @@
 Runner: `XDEBUG_MODE=off /usr/bin/php8.5`. Generate with `make:model -mf --no-interaction`.
 
 ## Files to create
+
 - Migrations (timestamps after 2026_10_20_220149, in FK order): create_sales_table, create_sale_items_table, create_sale_refunds_table, create_sale_refund_items_table. Complete per spec (decimal(10,2), unsignedInteger, status string(20) default completed + index + comment, uuid idempotency_key unique, explicit ->index() on every FK, sold_at/refunded_at indexed, FK actions per FR-1). `sales.number` string(20) nullable unique (C-1).
 - Models (final, strict_types, #[Fillable], casts() incl. int FK casts, full @property docblocks): Sale, SaleItem, SaleRefund, SaleRefundItem.
 - Factories: SaleFactory, SaleItemFactory, SaleRefundFactory, SaleRefundItemFactory.
 - app/Support/Money.php (final, static toCents/fromCents).
 
 ## Files to modify
+
 - AppServiceProvider::configureMorphMap: append sale => Sale, sale_refund => SaleRefund; update docblock.
 - User: sales() (user_id), voidedSales() (voided_by). Product: saleItems().
 - tests/Feature/Models/MorphMapTest.php: update exact-map toBe to 6 aliases (QA writes the other tests).
 
 ## Design
+
 - Sale number (FR-3, OQ1): `created` model event (static booted) does `saveQuietly`-style update: `$sale->forceFill(['number' => 'S-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT)])->saveQuietly()`. Nullable+unique column. Model-owned so factories get it. Use `static::created` (runs inside caller transaction, so rollback removes the sale too; no orphan without number).
 - Money: toCents parses with regex `^-?\d+(\.\d{1,2})?$` (OQ4: reject otherwise, InvalidArgumentException); integer math via string split, sign handled separately, no float/bcmath. fromCents: sign + intdiv(abs,100) + '.' + 2-digit padded remainder; -5 => '-0.05'.
 - profit (NFR): accessor `Attribute::get`; uses `refunds` relation when loaded, otherwise loads it (`$this->refunds` lazy); callers eager-load `with('refunds')` (document; optionally `preventLazyLoading` already in place?-verify). Computes in cents via Money, returns fromCents. Formula applies to voided sales too (OQ3).
@@ -24,15 +27,19 @@ Runner: `XDEBUG_MODE=off /usr/bin/php8.5`. Generate with `make:model -mf --no-in
 - No $hidden, no LogsActivity, no seeders.
 
 ## Open questions resolved
+
 OQ1 nullable+unique, model-owned; OQ2 side-effect-free factories; OQ3 formula for voided; OQ4 reject; OQ5 follow D-7. All BA defaults adopted (no strong reason to deviate).
 
 ## Skills to invoke
+
 laravel-best-practices, laravel-plugin:eloquent-patterns, laravel-plugin:laravel-conventions, php-foundation:php-conventions, php-foundation:php-testing (for MorphMapTest edit).
 
 ## Order
+
 1 migrations -> 2 Money -> 3 models -> 4 User/Product relations + morph map + MorphMapTest -> 5 factories -> pint + phpstan -> run MorphMapTest and a quick factory smoke via existing tests (no tinker).
 
 ## Risks
+
 - Number event failing mid-way (covered by transaction); SQLite unique on nullable number fine.
 - Factory consistency (refund item/sale match; Date::use CarbonImmutable -> CarbonInterface type).
 - Lazy loading of refunds in profit (N+1) - eager-load documented; check Model::preventLazyLoading in AppServiceProvider.

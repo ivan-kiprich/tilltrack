@@ -5,6 +5,7 @@ Scope reviewed (re-read from disk): `app/Providers/AppServiceProvider.php`, `app
 This phase adds no routes, controllers, Filament resources or other HTTP entry points. Nothing in it can be reached by a user yet.
 
 ## Summary
+
 - Critical: 0
 - High: 0
 - Medium: 2 (written up as recommendations, not fixed)
@@ -21,6 +22,7 @@ None.
 ## Medium recommendations (NOT FIXED)
 
 ### 1. The morph map is only enforced on write. `reference_type` is mass-assignable and not validated, so a stored class name gets instantiated when `reference` is read — app/Models/StockMovement.php:42, :89-92
+
 **Issue:** `Relation::enforceMorphMap()` (AppServiceProvider.php:44) only takes effect in `Model::getMorphClass()`, which runs when Eloquent writes a morph type through `associate()` or a morphMany create. When the relation is read, `MorphTo::createModelByType()` calls `Model::getActualClassNameForMorph($type)`. That returns the raw stored string when it isn't a map key, and then runs `new $class` (MorphTo.php:203-205). `reference_type` is in `#[Fillable]`, so code like `StockMovement::create($request->validated())` or `fill($input)` can save any string to it, including a fully qualified class name.
 **Exploit:** No exploit path exists today, because nothing writes movements from user input. The path opens once a later writer (ChangeStock in 4.1, Filament in 4.2-4.4, or the 1.8 import) passes request data through without an allowlist. An attacker would set `reference_type` to any autoloadable class with a zero-argument constructor. The next time anyone reads `$movement->reference` (history views, eager loads), that class is instantiated. That is a gadget-style primitive: constructor and destructor side effects, plus a 500 error or DoS on every page that loads the row. The same applies to rows written by raw `DB::table()` inserts. The claim in 01-business-analysis.md that "the morph map keeps FQCNs out of the DB" is only true for writes that go through Eloquent relations.
 **Recommended fix:** Do one of these:
@@ -30,6 +32,7 @@ Either way, add a test that `reference_type = 'App\\Models\\User'` is rejected. 
 **Why deferred:** This is Medium because nothing reachable exploits it now. Fillable ledger columns were also an explicit design decision (D-7 in 01-business-analysis.md), and changing that contract belongs to the 4.1 ChangeStock design, not this schema-only phase.
 
 ### 2. Ledger and attribution columns are mass-assignable (`user_id`, `type`, `quantity_change`, `quantity_after`) — app/Models/StockMovement.php:34-44, app/Models/StockReceipt.php:24
+
 **Issue:** `user_id` (the actor) is fillable on both `StockMovement` and `StockReceipt`, along with the computed balance `quantity_after`. The ledger is meant to be append-only and to serve as an audit trail (D-4), but the model enforces nothing. Any future writer that fills from request input lets the caller (a) attribute a movement or receipt to another user and (b) record a `quantity_after` that doesn't match `products.quantity`.
 **Recommended fix:** In ChangeStock (4.1), always set `user_id` from `auth()->id()` (or the explicit actor argument) and compute `quantity_after` on the server inside the same locked transaction. Never take these from input. Consider removing `user_id` and `quantity_after` from `#[Fillable]` and setting them explicitly with `forceFill()` in the action. Policies (2.4) should deny update and delete on `StockMovement` outright.
 **Why deferred:** No writer exists in this phase, and D-4 and D-7 deliberately push immutability and the writer contract to 2.4 and 4.1.
@@ -43,6 +46,7 @@ Either way, add a test that `reference_type = 'App\\Models\\User'` is rejected. 
 - **No activity logging on StockReceipt or StockMovement (Info).** The movement table is itself the audit ledger, so this is acceptable. Revisit when edit or void flows are added in 1.6 and later.
 
 Checked and clean:
+
 - Mass assignment: every touched model uses explicit `#[Fillable]`, and nothing uses `$guarded = []`. `Product.quantity` remains non-fillable.
 - `User` still hides `password`, `two_factor_*` and `remember_token`.
 - No raw queries (`DB::raw`, `whereRaw`, `DB::statement`) in the changes.
