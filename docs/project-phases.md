@@ -416,20 +416,24 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 3: Categories & Products (Owner, Filament)
 
-### Phase 3.1: Category Management ⬜
+### Phase 3.1: Category Management ✅
 
 **Stories:** US-2.1
 
 - `CategoryResource`: list (name, products count), create/edit (name unique), delete with a guard. Deleting a category with products shows a notification and does not delete.
 - Nesting: tree display/parent select (max 3 levels, parent select excludes self and descendants); products count includes descendants; delete refused when the category has children or products; route parent changes through one locked write path and validate parent_id as nullable|integer|exists; map CategoryHierarchyException and DB constraint errors to validation errors/notifications.
+- Implemented: `CategoryResource` (Inventory group, Owner-only via `CategoryPolicy`, no view page, no bulk actions, no activity log). Table: name, parent, level, active products count (descendants included, archived excluded; two queries, rolled up in PHP).
+- `App\Actions\Categories\SaveCategory` is the single locked write path (table lock inside a transaction; hierarchy and unique violations become `data.parent_id` / `data.name` validation errors). `DeleteCategory` refuses when the category has children or any product (archived too) and returns the reason, shown as a danger notification.
+- Form: trimmed name with case-insensitive uniqueness rule; parent select shows path labels, excludes self, descendants and too-deep candidates, and is re-validated server-side (`nullable|integer|exists`).
+- Residual risk: SQLite ignores `lockForUpdate` (dev/test only); `config/database.php` `transaction_mode` left unchanged.
 
 **Tests** (`tests/Feature/Admin/CategoryResourceTest.php`):
 
-- [ ] Owner can list categories with product counts
-- [ ] Owner can create and rename a category; duplicate name fails validation
-- [ ] Owner can delete an empty category
-- [ ] Deleting a category with products is blocked and the category remains
-- [ ] Staff gets 403
+- [x] Owner can list categories with product counts
+- [x] Owner can create and rename a category; duplicate name fails validation
+- [x] Owner can delete an empty category
+- [x] Deleting a category with products is blocked and the category remains
+- [x] Staff gets 403
 
 ### Phase 3.2: Create & Edit Product ⬜
 

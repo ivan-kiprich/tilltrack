@@ -176,6 +176,149 @@ final class Category extends Model
     }
 
     /**
+     * Select options for the parent field: id => "Root > Child" path label.
+     *
+     * Excludes the given category and its descendants, and every candidate that would break the depth limit.
+     * Built from a single query.
+     *
+     * @return array<int, string>
+     */
+    public static function parentOptionsFor(?Category $category): array
+    {
+        $nodes = self::treeNodes();
+        $levels = self::levelsFrom($nodes);
+
+        $excluded = [];
+        $height = 1;
+
+        if ($category?->exists === true) {
+            $excluded = [$category->id => true];
+            $frontier = [$category->id];
+            $height = 0;
+
+            while ($frontier !== []) {
+                $height++;
+                $next = [];
+
+                foreach ($nodes as $id => $node) {
+                    if ($node['parent_id'] !== null && in_array($node['parent_id'], $frontier, true) && ! isset($excluded[$id])) {
+                        $excluded[$id] = true;
+                        $next[] = $id;
+                    }
+                }
+
+                $frontier = $next;
+            }
+        }
+
+        $options = [];
+
+        foreach ($nodes as $id => $node) {
+            if (isset($excluded[$id]) || $levels[$id] + $height > self::MAX_DEPTH) {
+                continue;
+            }
+
+            $path = [$node['name']];
+            $parentId = $node['parent_id'];
+
+            while ($parentId !== null && isset($nodes[$parentId])) {
+                array_unshift($path, $nodes[$parentId]['name']);
+                $parentId = $nodes[$parentId]['parent_id'];
+            }
+
+            $options[$id] = implode(' > ', $path);
+        }
+
+        asort($options);
+
+        return $options;
+    }
+
+    /**
+     * Active (non-archived) product count per category id, including all descendants.
+     *
+     * Two queries in total, rolled up in PHP.
+     *
+     * @return array<int, int>
+     */
+    public static function rolledUpActiveProductCounts(): array
+    {
+        $nodes = self::treeNodes();
+
+        /** @var array<int, int> $direct */
+        $direct = Product::query()
+            ->selectRaw('category_id, count(*) as aggregate')
+            ->groupBy('category_id')
+            ->pluck('aggregate', 'category_id')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+
+        $totals = [];
+
+        foreach ($direct as $categoryId => $count) {
+            $id = (int) $categoryId;
+            $visited = [];
+
+            while (isset($nodes[$id]) && ! isset($visited[$id])) {
+                $visited[$id] = true;
+                $totals[$id] = ($totals[$id] ?? 0) + $count;
+                $id = $nodes[$id]['parent_id'] ?? 0;
+            }
+        }
+
+        return $totals;
+    }
+
+    /**
+     * Nesting level (1 for a root) per category id, from a single query.
+     *
+     * @return array<int, int>
+     */
+    public static function levelsById(): array
+    {
+        return self::levelsFrom(self::treeNodes());
+    }
+
+    /**
+     * @return array<int, array{parent_id: int|null, name: string}>
+     */
+    private static function treeNodes(): array
+    {
+        $nodes = [];
+
+        foreach (self::query()->get(['id', 'parent_id', 'name']) as $row) {
+            $nodes[$row->id] = ['parent_id' => $row->parent_id, 'name' => $row->name];
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * @param  array<int, array{parent_id: int|null, name: string}>  $nodes
+     * @return array<int, int>
+     */
+    private static function levelsFrom(array $nodes): array
+    {
+        $levels = [];
+
+        foreach (array_keys($nodes) as $id) {
+            $level = 1;
+            $parentId = $nodes[$id]['parent_id'];
+            $visited = [$id => true];
+
+            while ($parentId !== null && isset($nodes[$parentId]) && ! isset($visited[$parentId])) {
+                $visited[$parentId] = true;
+                $level++;
+                $parentId = $nodes[$parentId]['parent_id'];
+            }
+
+            $levels[$id] = $level;
+        }
+
+        return $levels;
+    }
+
+    /**
      * Breadth-first walk of this category's subtree, one list of ids per level.
      *
      * @return non-empty-list<list<int>>
