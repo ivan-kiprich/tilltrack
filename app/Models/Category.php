@@ -218,15 +218,26 @@ final class Category extends Model
                 continue;
             }
 
-            $path = [$node['name']];
-            $parentId = $node['parent_id'];
+            $options[$id] = self::pathLabel($nodes, $id);
+        }
 
-            while ($parentId !== null && isset($nodes[$parentId])) {
-                array_unshift($path, $nodes[$parentId]['name']);
-                $parentId = $nodes[$parentId]['parent_id'];
-            }
+        asort($options);
 
-            $options[$id] = implode(' > ', $path);
+        return $options;
+    }
+
+    /**
+     * Select options for choosing a category: id => "Root > Child" path label, every level included.
+     *
+     * @return array<int, string>
+     */
+    public static function pathOptions(): array
+    {
+        $nodes = self::treeNodes();
+        $options = [];
+
+        foreach (array_keys($nodes) as $id) {
+            $options[$id] = self::pathLabel($nodes, $id);
         }
 
         asort($options);
@@ -277,6 +288,26 @@ final class Category extends Model
     public static function levelsById(): array
     {
         return self::levelsFrom(self::treeNodes());
+    }
+
+    /**
+     * Build the "Root > Child" label for a node, guarded against cyclic data.
+     *
+     * @param  array<int, array{parent_id: int|null, name: string}>  $nodes
+     */
+    private static function pathLabel(array $nodes, int $id): string
+    {
+        $path = [$nodes[$id]['name']];
+        $visited = [$id => true];
+        $parentId = $nodes[$id]['parent_id'];
+
+        while ($parentId !== null && isset($nodes[$parentId]) && ! isset($visited[$parentId])) {
+            $visited[$parentId] = true;
+            array_unshift($path, $nodes[$parentId]['name']);
+            $parentId = $nodes[$parentId]['parent_id'];
+        }
+
+        return implode(' > ', $path);
     }
 
     /**

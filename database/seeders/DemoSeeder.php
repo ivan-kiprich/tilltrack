@@ -38,9 +38,10 @@ use Random\Randomizer;
  * sized from the planned demand so quantities never go negative and the low/out-of-stock targets
  * are hit, and finally everything is written in time order inside one transaction.
  *
- * The stock ledger is written directly rather than through ChangeStock, RecordSale, VoidSale and
- * RefundSale, which do not exist yet. Follow-up: refactor onto those actions after phases 4.1,
- * 5.1, 6.3 and 6.4. Invariant tests guard the result in the meantime.
+ * The stock ledger is written directly rather than through RecordSale, VoidSale and RefundSale,
+ * which do not exist yet. ChangeStock exists now (phase 4.1) but the refactor onto it is still
+ * deferred until those actions land (5.1, 6.3, 6.4). Invariant tests guard the result in the meantime.
+ * Demo products are created without audit rows (activity logging is suspended for that loop).
  *
  * @phpstan-type ProductPlan array{category: string, name: string, sku: string|null, cost: int, price: int, threshold: int|null, role: string, initial: int}
  * @phpstan-type ItemPlan array{product: int, qty: int}
@@ -493,21 +494,23 @@ final class DemoSeeder extends Seeder
         $productIds = [];
         $quantities = [];
 
-        foreach ($products as $index => $plan) {
-            $product = new Product([
-                'category_id' => $categoryIds[$plan['category']],
-                'name' => $plan['name'],
-                'sku' => $plan['sku'],
-                'purchase_price' => Money::fromCents($plan['cost']),
-                'selling_price' => Money::fromCents($plan['price']),
-                'low_stock_threshold' => $plan['threshold'],
-            ]);
-            $product->forceFill($this->timestamps($events[0]['at']));
-            $product->save();
+        activity()->withoutLogging(function () use ($products, $categoryIds, $events, &$productIds, &$quantities): void {
+            foreach ($products as $index => $plan) {
+                $product = new Product([
+                    'category_id' => $categoryIds[$plan['category']],
+                    'name' => $plan['name'],
+                    'sku' => $plan['sku'],
+                    'purchase_price' => Money::fromCents($plan['cost']),
+                    'selling_price' => Money::fromCents($plan['price']),
+                    'low_stock_threshold' => $plan['threshold'],
+                ]);
+                $product->forceFill($this->timestamps($events[0]['at']));
+                $product->save();
 
-            $productIds[$index] = $product->id;
-            $quantities[$index] = 0;
-        }
+                $productIds[$index] = $product->id;
+                $quantities[$index] = 0;
+            }
+        });
 
         $saleModels = [];
         $itemIds = [];

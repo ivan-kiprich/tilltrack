@@ -19,6 +19,8 @@ dataset('ownerOnlyRoutes', [
     'admin panel' => '/admin',
     'manage shop' => '/admin/manage-shop',
     'categories' => '/admin/categories',
+    'products' => '/admin/products',
+    'create product' => '/admin/products/create',
 ]);
 
 test('guests are redirected to login from owner-only routes', function (string $uri): void {

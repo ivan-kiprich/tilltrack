@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property int $id
@@ -40,6 +42,7 @@ final class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
+    use LogsActivity;
     use SoftDeletes;
 
     /**
@@ -65,6 +68,30 @@ final class Product extends Model
             'quantity' => 'integer',
             'low_stock_threshold' => 'integer',
         ];
+    }
+
+    /**
+     * Log catalogue fields only; quantity is excluded so stock changes write no audit row.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'category_id', 'sku', 'purchase_price', 'selling_price', 'low_stock_threshold'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('products');
+    }
+
+    /**
+     * Whether an active (non-archived) product in the category already has this name, ignoring case and surrounding spaces.
+     */
+    public static function isNameTakenInCategory(string $name, int $categoryId, ?int $ignoreId = null): bool
+    {
+        return self::query()
+            ->where('category_id', $categoryId)
+            ->whereRaw('lower(name) = ?', [mb_strtolower(mb_trim($name))])
+            ->when($ignoreId !== null, fn (Builder $query): Builder => $query->whereKeyNot($ignoreId))
+            ->exists();
     }
 
     /**

@@ -435,7 +435,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Deleting a category with products is blocked and the category remains
 - [x] Staff gets 403
 
-### Phase 3.2: Create & Edit Product ⬜
+### Phase 3.2: Create & Edit Product ✅
+
+> Implemented backend: `SaveProduct` action, `ProductResource` (index/create/edit, no view/delete), `Product` activity log, `Category::pathOptions()`. Name uniqueness is case-insensitive and trimmed per category (MySQL collation may additionally treat accents as equal; accepted). Initial quantity capped at 2,147,483,647.
+> Carry-overs: 3.3 (restoring a product can duplicate an active name; archived edit URL returns 404); 3.5 (names can be ambiguous across categories; quantity overflow guard); 4.2/4.3 (Receive/Adjust entry points and the US-2.3 link are still open; 4.3 must handle a zero delta, which `ChangeStock` rejects); 5.1 (archived check stays in `RecordSale`).
 
 **Stories:** US-2.2, US-2.3
 
@@ -449,12 +452,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/ProductResourceTest.php`):
 
-- [ ] Owner can create a product with all fields; an `initial` stock movement equal to the quantity is written
-- [ ] Creating a product with quantity 0 writes no movement
-- [ ] Validation: required fields, prices ≥ 0, quantity integer ≥ 0, name unique within category, same name allowed in another category
-- [ ] Owner can edit name/category/prices/threshold; quantity is unchanged by an edit
-- [ ] Editing the selling price does not change `unit_price` on existing sale items
-- [ ] A price change is recorded in the activity log with old and new values
+- [x] Owner can create a product with all fields; an `initial` stock movement equal to the quantity is written
+- [x] Creating a product with quantity 0 writes no movement
+- [x] Validation: required fields, prices ≥ 0, quantity integer ≥ 0, name unique within category, same name allowed in another category
+- [x] Owner can edit name/category/prices/threshold; quantity is unchanged by an edit
+- [x] Editing the selling price does not change `unit_price` on existing sale items
+- [x] A price change is recorded in the activity log with old and new values
 - [ ] Staff cannot create or edit (403)
 
 ### Phase 3.3: Archive, Delete & Restore Product ⬜
@@ -526,16 +529,18 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 4: Stock Management (Owner, Filament)
 
-### Phase 4.1: `ChangeStock` Action (core) ⬜
+### Phase 4.1: `ChangeStock` Action (core) ✅
+
+> Implemented: `App\Actions\Stock\ChangeStock` is the only writer of `quantity`; rejects a zero change, rejects results above 4,294,967,295, allows archived products, syncs the passed model. `InsufficientStockException` carries product, requested change and available quantity.
 
 - `App\Actions\Stock\ChangeStock::handle(Product, int $change, StockMovementType, ?User, ?Model $reference, ?StockAdjustmentReason, ?string $note): StockMovement`
 - Runs in a transaction with `lockForUpdate()` on the product. Throws `InsufficientStockException` if the result would be < 0. Updates `quantity` and writes the movement with `quantity_after`.
 
 **Tests** (`tests/Feature/Stock/ChangeStockTest.php`):
 
-- [ ] Positive and negative changes update the quantity and write a movement with the correct `quantity_after`
-- [ ] A change leading to negative stock throws and changes nothing
-- [ ] The reference morph is stored and resolvable
+- [x] Positive and negative changes update the quantity and write a movement with the correct `quantity_after`
+- [x] A change leading to negative stock throws and changes nothing
+- [x] The reference morph is stored and resolvable
 
 ### Phase 4.2: Receive Stock ⬜
 
