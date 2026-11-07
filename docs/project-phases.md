@@ -481,7 +481,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Bulk archive archives the selected products
 - [x] The sale history of an archived product still shows its name
 
-### Phase 3.4: Product List — Search, Filter, Sort & Low-Stock Badges ⬜
+### Phase 3.4: Product List — Search, Filter, Sort & Low-Stock Badges ✅
+
+> Implemented backend: single low-stock definition `App\Support\LowStockAlert` (shared by the Inertia `lowStockCount` prop and the navigation badge; null when settings are unavailable, badge hidden at 0 or null). One "Stock" filter with two checkboxes (Low stock, Out of stock; union when both, active products only; low falls back to per-product overrides when settings are missing). Category filter with descendants (malformed or deleted ids ignored). Filters persist in session. Archived filter reworded ("Active products", "With archived products", "Only archived products") and the bulk-archive hide rule handles `'0'`, `0` and `false`. Quantity badge: danger at 0, warning when low, neutral for none, gray for archived. Remove, Restore and bulk archive dispatch `refresh-sidebar` on success. Name search is partial; non-ASCII case-insensitivity depends on the MySQL collation.
+>
+> **Manual checks left:** 360 px layout; non-ASCII name search on MySQL.
 
 **Stories:** US-2.5, US-5.2 (list part)
 
@@ -493,12 +497,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/ProductListTest.php`):
 
-- [ ] Search by partial, case-insensitive name returns matches only
-- [ ] Category filter returns only that category
-- [ ] "Low stock" filter respects the per-product override and the global threshold
-- [ ] "Out of stock" filter returns quantity = 0 only
-- [ ] Sorting by quantity and by selling price works
-- [ ] Navigation badge equals the number of low + out-of-stock products
+- [x] Search by partial, case-insensitive name returns matches only
+- [x] Category filter returns only that category
+- [x] "Low stock" filter respects the per-product override and the global threshold
+- [x] "Out of stock" filter returns quantity = 0 only
+- [x] Sorting by quantity and by selling price works
+- [x] Navigation badge equals the number of low + out-of-stock products
 
 ### Phase 3.5: Import Products from Excel/CSV ⬜
 

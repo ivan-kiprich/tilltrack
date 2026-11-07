@@ -10,6 +10,7 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
 
 final class RestoreProductAction extends Action
 {
@@ -29,7 +30,7 @@ final class RestoreProductAction extends Action
             ->visible(fn (Product $record): bool => $record->trashed())
             ->requiresConfirmation()
             ->modalHeading('Restore product')
-            ->action(function (Product $record): void {
+            ->action(function (Product $record, Component $livewire): void {
                 /** @var User $actor */
                 $actor = Auth::user();
 
@@ -40,6 +41,8 @@ final class RestoreProductAction extends Action
 
                     return;
                 }
+
+                $livewire->dispatch('refresh-sidebar');
 
                 Notification::make()->title('Product restored')->success()->send();
             });

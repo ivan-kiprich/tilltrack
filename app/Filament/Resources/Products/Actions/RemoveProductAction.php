@@ -11,6 +11,7 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
 
 final class RemoveProductAction extends Action
 {
@@ -30,7 +31,7 @@ final class RemoveProductAction extends Action
             ->requiresConfirmation()
             ->modalHeading('Delete product')
             ->modalDescription('A product with no sales or stock history is permanently deleted, and any stock on hand is discarded. A product with history is archived instead and can be restored later.')
-            ->action(function (Product $record): void {
+            ->action(function (Product $record, Component $livewire): void {
                 /** @var User $actor */
                 $actor = Auth::user();
 
@@ -41,6 +42,8 @@ final class RemoveProductAction extends Action
 
                     return;
                 }
+
+                $livewire->dispatch('refresh-sidebar');
 
                 Notification::make()
                     ->title($result === ProductRemovalOutcome::Archived ? 'Product archived' : 'Product permanently deleted')

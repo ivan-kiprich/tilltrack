@@ -449,9 +449,9 @@ This document contains user stories for the Simple Inventory & Sales Tracker, a 
 
 **Acceptance Criteria:**
 
-- [ ] Product list highlights low-stock products (e.g. amber badge) and out-of-stock products (e.g. red badge)
+- [x] Product list highlights low-stock products (e.g. amber badge) and out-of-stock products (e.g. red badge)
 - [ ] Dashboard widget lists low/out-of-stock products, lowest quantity first, with a link to Receive Stock
-- [ ] Navigation shows a count badge of low-stock products
+- [ ] Navigation shows a count badge of low-stock and out-of-stock products
 - [ ] Staff product lookup and New Sale screen also show low/out-of-stock indicators
 - [ ] Alerts are in-app only (no email/SMS)
 

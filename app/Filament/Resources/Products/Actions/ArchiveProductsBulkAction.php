@@ -11,6 +11,7 @@ use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
 
 final class ArchiveProductsBulkAction extends BulkAction
 {
@@ -31,7 +32,7 @@ final class ArchiveProductsBulkAction extends BulkAction
             ->modalHeading('Archive selected products')
             ->modalDescription('The selected products are archived, never permanently deleted. Archived products can be restored later.')
             ->deselectRecordsAfterCompletion()
-            ->action(function (Collection $records): void {
+            ->action(function (Collection $records, Component $livewire): void {
                 /** @var User $actor */
                 $actor = Auth::user();
 
@@ -39,6 +40,8 @@ final class ArchiveProductsBulkAction extends BulkAction
                 $result = app(ArchiveProducts::class)->handle($actor, $records);
 
                 $body = $result['skipped'] > 0 ? $result['skipped'].' already archived and skipped.' : null;
+
+                $livewire->dispatch('refresh-sidebar');
 
                 Notification::make()
                     ->title($result['archived'].' product(s) archived')
