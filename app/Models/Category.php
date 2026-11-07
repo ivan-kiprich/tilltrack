@@ -112,6 +112,17 @@ final class Category extends Model
         $query->whereNull('parent_id');
     }
 
+    /**
+     * Take a row lock on the category and report whether it exists.
+     *
+     * Must run inside a transaction. Uses an explicit locking read so the lock is taken on every driver
+     * and serializes against a concurrent category delete.
+     */
+    public static function lockExisting(int $id): bool
+    {
+        return self::query()->whereKey($id)->lockForUpdate()->first(['id']) !== null;
+    }
+
     public function isRoot(): bool
     {
         return $this->parent_id === null;

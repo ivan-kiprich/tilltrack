@@ -44,7 +44,15 @@ final class SaveProduct
             return DB::transaction(function () use ($actor, $product, $exists, $data, $initialQuantity): Product {
                 $categoryId = (int) $data['category_id'];
 
-                if (Category::query()->lockForUpdate()->whereKey($categoryId)->doesntExist()) {
+                if ($exists) {
+                    $current = Product::withTrashed()->lockForUpdate()->find($product->id);
+
+                    if ($current === null || $current->trashed()) {
+                        throw ValidationException::withMessages(['name' => 'This product is archived or no longer exists and cannot be edited. Restore it first.']);
+                    }
+                }
+
+                if (! Category::lockExisting($categoryId)) {
                     throw ValidationException::withMessages(['category_id' => 'The selected category does not exist.']);
                 }
 

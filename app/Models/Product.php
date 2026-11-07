@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -80,6 +81,18 @@ final class Product extends Model
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('products');
+    }
+
+    /**
+     * Mark soft-delete audit rows as archives; permanent deletes write their own row.
+     *
+     * @param  Activity  $activity
+     */
+    public function beforeActivityLogged(Model $activity, string $eventName): void
+    {
+        if ($eventName === 'deleted' && ! $this->isForceDeleting()) {
+            $activity->properties = $activity->properties->put('outcome', 'archived');
+        }
     }
 
     /**

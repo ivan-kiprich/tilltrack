@@ -43,4 +43,19 @@ final class ProductPolicy
     {
         return $user->isOwner();
     }
+
+    public function deleteAny(User $user): bool
+    {
+        return $user->isOwner();
+    }
+
+    public function restoreAny(User $user): bool
+    {
+        return $user->isOwner();
+    }
+
+    public function forceDeleteAny(User $user): bool
+    {
+        return $user->isOwner();
+    }
 }

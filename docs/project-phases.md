@@ -458,9 +458,14 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Owner can edit name/category/prices/threshold; quantity is unchanged by an edit
 - [x] Editing the selling price does not change `unit_price` on existing sale items
 - [x] A price change is recorded in the activity log with old and new values
-- [ ] Staff cannot create or edit (403)
+- [x] Staff cannot create or edit (403)
 
-### Phase 3.3: Archive, Delete & Restore Product ⬜
+### Phase 3.3: Archive, Delete & Restore Product ✅
+
+> Implemented backend: `RemoveProduct` (single delete-or-archive rule, decided under a row lock; an FK failure on an active product re-runs as archive, on an already archived one it refuses and leaves it archived), `RestoreProduct` (locks the product first, then its category, the same order as `SaveProduct`; refuses a case-insensitive name clash in the category), `ArchiveProducts` (bulk, archive only, one audit row per product), `ProductRemovalOutcome` enum, Filament wrappers, `TrashedFilter` labelled "Archived", Owner-only `*Any` policy methods. `SaveProduct` now refuses archived products and takes the category lock with an explicit locking read. Archive audit rows carry `properties.outcome=archived`; permanent deletes write a manual `permanently_deleted` row (old fields and quantity) inside the delete transaction.
+> **Ledger exception:** the append-only ledger allows deleting only the `initial` movements of a product being permanently deleted (only via `forceDelete` of a product with no sale items and no other movement types).
+> Archived hidden from New Sale, staff lookup and sale history are data-level only (archived rows are soft-deleted and sale items keep their name snapshot); the screens themselves are carried to 5.2, 5.3, 6.1 and 6.4.
+> Carry-over 3.5: imported products have an `import` movement, so they can only ever be archived, never permanently deleted.
 
 **Stories:** US-2.4
 
@@ -470,11 +475,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/ProductArchiveTest.php`):
 
-- [ ] A product without history is permanently deleted
-- [ ] A product with sales is archived (soft-deleted), not deleted
-- [ ] An archived product can be restored
-- [ ] Bulk archive archives the selected products
-- [ ] The sale history of an archived product still shows its name
+- [x] A product without history is permanently deleted
+- [x] A product with sales is archived (soft-deleted), not deleted
+- [x] An archived product can be restored
+- [x] Bulk archive archives the selected products
+- [x] The sale history of an archived product still shows its name
 
 ### Phase 3.4: Product List — Search, Filter, Sort & Low-Stock Badges ⬜
 
