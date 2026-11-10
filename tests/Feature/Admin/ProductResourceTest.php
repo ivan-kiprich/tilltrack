@@ -268,6 +268,30 @@ test('the category create option closure refuses when the policy denies', functi
     expect(Category::query()->where('name', 'Nope')->exists())->toBeFalse();
 });
 
+test('a name that is blank after trimming is rejected by the form and by SaveProduct', function (string $name): void {
+    Livewire::test(CreateProduct::class)
+        ->fillForm(productFormData($this->category, ['name' => $name]))
+        ->call('create')
+        ->assertHasFormErrors(['name']);
+
+    expect(fn () => app(SaveProduct::class)->handle($this->owner, null, [
+        'category_id' => $this->category->id, 'name' => $name, 'purchase_price' => '1', 'selling_price' => '2',
+    ]))->toThrow(ValidationException::class, 'The name field is required.');
+
+    expect(Product::query()->count())->toBe(0);
+})->with([
+    'spaces' => '   ',
+    'non-breaking spaces' => "\u{00A0}\u{00A0}",
+]);
+
+test('SaveProduct trims the name it stores', function (): void {
+    $product = app(SaveProduct::class)->handle($this->owner, null, [
+        'category_id' => $this->category->id, 'name' => "  Cola\u{00A0}", 'purchase_price' => '1', 'selling_price' => '2',
+    ]);
+
+    expect($product->name)->toBe('Cola');
+});
+
 test('SaveProduct refuses a staff actor', function (): void {
     $staff = User::factory()->staff()->create();
 

@@ -44,6 +44,11 @@ final class ProductPolicy
         return $user->isOwner();
     }
 
+    public function import(User $user): bool
+    {
+        return $user->isOwner();
+    }
+
     public function deleteAny(User $user): bool
     {
         return $user->isOwner();

@@ -61,6 +61,11 @@ final class ProductForm
                 ->maxLength(150)
                 ->dehydrateStateUsing(fn (mixed $state): string => is_string($state) ? mb_trim($state) : '')
                 ->rules([
+                    fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (is_string($value) && mb_trim($value) === '') {
+                            $fail('The name field is required.');
+                        }
+                    },
                     fn (Get $get, mixed $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
                         $categoryId = $get('category_id');
 

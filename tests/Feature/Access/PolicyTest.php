@@ -54,6 +54,13 @@ test('products are readable by staff but writable by owners only', function () u
     }
 });
 
+test('only owners may import products', function (): void {
+    expect(userWith('owner')->can('import', Product::class))->toBeTrue()
+        ->and(userWith('both')->can('import', Product::class))->toBeTrue()
+        ->and(userWith('staff')->can('import', Product::class))->toBeFalse()
+        ->and(userWith('none')->can('import', Product::class))->toBeFalse();
+});
+
 test('staff may create sales and view only their own', function (): void {
     $staff = userWith('staff');
     $own = Sale::factory()->create(['user_id' => $staff->id]);

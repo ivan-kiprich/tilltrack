@@ -40,6 +40,12 @@ final class SaveProduct
             throw ValidationException::withMessages(['initial_quantity' => 'The initial quantity must be between 0 and '.self::MAX_INITIAL_QUANTITY.'.']);
         }
 
+        $data['name'] = mb_trim($data['name']);
+
+        if ($data['name'] === '') {
+            throw ValidationException::withMessages(['name' => 'The name field is required.']);
+        }
+
         try {
             return DB::transaction(function () use ($actor, $product, $exists, $data, $initialQuantity): Product {
                 $categoryId = (int) $data['category_id'];

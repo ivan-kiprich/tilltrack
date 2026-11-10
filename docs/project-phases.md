@@ -504,7 +504,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Sorting by quantity and by selling price works
 - [x] Navigation badge equals the number of low + out-of-stock products
 
-### Phase 3.5: Import Products from Excel/CSV ⬜
+### Phase 3.5: Import Products from Excel/CSV ✅
+
+> Implemented backend: `ImportProducts` (Gate `import`, 2,000-row cap, one transaction per row, writes only through `SaveCategory` / `SaveProduct` / `ChangeStock`), `ReadImportSheet` (positional first-sheet reader, BOM stripped), `ProductImportField` enum (template headers, header guessing), `StoreFailedImportRows` (private `local` disk, formula neutralisation, 30-min expiry, cleaned on the next import), `DownloadFailedProductImportController` (route `admin.products.import-failures`: `auth` + `signed` + Owner gate). Filament header actions `ImportProductsAction` (upload, then column mapping in the same modal; file validated for type, size, readability and row cap before mapping) and `DownloadProductTemplateAction`. `ProductPolicy::import` (Owner only). `SaveProduct` and the product form now reject names that are blank after `mb_trim` (incl. U+00A0).
+> Rules (user decisions, 2026-11-08): the file quantity is the absolute target (difference → `import` movement; blank = unchanged on a match, required for new); a new product's stock is an `import` movement (archive-only). Matching: SKU (archived SKU fails the row); else name among active products: a SKU-less name match takes the row's SKU, a different SKU is a conflict; several name matches → the one in the row's category, else ambiguous. A single name match in another category is updated and moved. Unmapped optional columns keep stored values; mapped blank clears them. In-file duplicates (SKU or category+name) fail as "Duplicate of row N". The failed-rows CSV contains only mapped columns.
 
 **Stories:** US-2.7
 
@@ -522,17 +525,17 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/ProductImportTest.php`, using fixture files in `tests/Fixtures/`):
 
-- [ ] CSV import creates new products and categories
-- [ ] XLSX import creates new products
-- [ ] A row matching an existing SKU updates that product
-- [ ] A row without SKU matching an existing name (different case) updates that product
-- [ ] A changed quantity writes an `import` stock movement with the correct delta
-- [ ] Invalid rows (missing name, non-numeric price, negative quantity) are skipped; the other rows are imported
-- [ ] The summary counts match (created/updated/failed)
-- [ ] The failed-rows download contains the failed rows and error messages
-- [ ] A non-spreadsheet file upload is rejected
-- [ ] The template download returns the expected header row
-- [ ] Staff cannot import (403)
+- [x] CSV import creates new products and categories
+- [x] XLSX import creates new products
+- [x] A row matching an existing SKU updates that product
+- [x] A row without SKU matching an existing name (different case) updates that product
+- [x] A changed quantity writes an `import` stock movement with the correct delta
+- [x] Invalid rows (missing name, non-numeric price, negative quantity) are skipped; the other rows are imported
+- [x] The summary counts match (created/updated/failed)
+- [x] The failed-rows download contains the failed rows and error messages
+- [x] A non-spreadsheet file upload is rejected
+- [x] The template download returns the expected header row
+- [x] Staff cannot import (403)
 
 ---
 
@@ -890,7 +893,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-2.4 Archive Product     | 3.3                           |
 | US-2.5 Search/Filter       | 3.4                           |
 | US-2.6 Staff Lookup        | 5.2                           |
-| US-2.7 Import              | 3.5                           |
+| US-2.7 Import              | 3.5 ✅                        |
 | US-3.1 Receive Stock       | 1.5, 4.1, 4.2                 |
 | US-3.2 Adjustment          | 4.3                           |
 | US-3.3 Movement History    | 4.4                           |

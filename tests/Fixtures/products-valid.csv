@@ -1,0 +1,4 @@
+name,category,purchase_price,selling_price,quantity,sku,low_stock_threshold
+Cola,Drinks,1.00,2.50,12,COLA-1,
+Chips,snacks,0.80,1.99,0,,3
+Water,Drinks,0.30,1.00,5,,
