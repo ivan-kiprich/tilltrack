@@ -11,13 +11,21 @@ use Illuminate\Support\Facades\Schema;
 
 test('the stock_receipts table has the expected columns', function (): void {
     expect(Schema::getColumnListing('stock_receipts'))
-        ->toEqualCanonicalizing(['id', 'user_id', 'note', 'received_at', 'created_at', 'updated_at']);
+        ->toEqualCanonicalizing(['id', 'user_id', 'idempotency_key', 'note', 'received_at', 'created_at', 'updated_at']);
 
     $columns = collect(Schema::getColumns('stock_receipts'))->keyBy('name');
 
     expect($columns['note']['nullable'])->toBeTrue()
         ->and($columns['user_id']['nullable'])->toBeFalse()
-        ->and($columns['received_at']['nullable'])->toBeFalse();
+        ->and($columns['received_at']['nullable'])->toBeFalse()
+        ->and($columns['idempotency_key']['nullable'])->toBeTrue();
+});
+
+test('the stock_receipts table has a unique index on idempotency_key', function (): void {
+    $indexes = collect(Schema::getIndexes('stock_receipts'));
+
+    expect($indexes->contains(fn (array $i): bool => $i['columns'] === ['idempotency_key'] && $i['unique']))
+        ->toBeTrue();
 });
 
 test('the stock_receipts table indexes user_id and received_at', function (): void {

@@ -22,6 +22,7 @@ final class StockReceiptFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'idempotency_key' => fake()->uuid(),
             'note' => fake()->boolean() ? fake()->sentence() : null,
             'received_at' => fake()->dateTimeBetween('-30 days', 'now'),
         ];

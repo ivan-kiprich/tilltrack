@@ -19,7 +19,14 @@
             "subtree",
             "sku",
             "rng",
-            "catalogue"
+            "catalogue",
+            "idempotency",
+            "xlsx",
+            "bom",
+            "unmapped",
+            "normalised",
+            "normalise",
+            "neutralise"
         ],
         "paths": []
     }

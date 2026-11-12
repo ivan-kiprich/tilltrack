@@ -554,7 +554,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] A change leading to negative stock throws and changes nothing
 - [x] The reference morph is stored and resolvable
 
-### Phase 4.2: Receive Stock ⬜
+### Phase 4.2: Receive Stock ✅
+
+> Implemented backend: `App\Actions\Stock\ReceiveStock` (Gate `create` on `StockReceipt`, validation of all lines, idempotency via a unique `stock_receipts.idempotency_key`, one transaction, product rows locked in ascending id order, stock written only through `ChangeStock` `stock_in`, price changed only when it differs so the activity log records old/new). Filament page `ReceiveStock` (`/admin/receive-stock`, Owner only, `#[Locked]` idempotency key, `?product=` pre-selection) and the row action `ReceiveStockAction` on `ProductResource`. The US-2.3 "Receive stock" link on the product edit page is done.
+> User decisions (2026-11-10): run 4.2 instead of the requested 4.1 (4.1 `ChangeStock` was already done); no commit, branch or PR (no remote), PR draft file only.
+> Carry-overs: the low-stock widget entry point goes to 7.4 (the widget does not exist yet); `StockReceiptPolicy` still lets the Owner update/delete receipts (Medium, follow-up); MySQL lock order and the race fallback are untested (SQLite only); 7 PHPStan errors remain in phase 3.5 files (`ImportProducts`, `StoreFailedImportRows`).
 
 **Stories:** US-3.1
 
@@ -564,11 +568,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/ReceiveStockTest.php`):
 
-- [ ] Receiving several lines increases each product's quantity
-- [ ] A `StockReceipt` is created with the note and user; each line writes a `stock_in` movement referencing it
-- [ ] An optional purchase price updates the product's purchase price; past sale items are unchanged
-- [ ] Validation: at least one line; quantity is a positive integer; product required
-- [ ] Staff gets 403
+- [x] Receiving several lines increases each product's quantity
+- [x] A `StockReceipt` is created with the note and user; each line writes a `stock_in` movement referencing it
+- [x] An optional purchase price updates the product's purchase price; past sale items are unchanged
+- [x] Validation: at least one line; quantity is a positive integer; product required
+- [x] Staff gets 403
 
 ### Phase 4.3: Manual Stock Adjustment ⬜
 
@@ -894,7 +898,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-2.5 Search/Filter       | 3.4                           |
 | US-2.6 Staff Lookup        | 5.2                           |
 | US-2.7 Import              | 3.5 ✅                        |
-| US-3.1 Receive Stock       | 1.5, 4.1, 4.2                 |
+| US-3.1 Receive Stock       | 1.5, 4.1, 4.2 ✅              |
 | US-3.2 Adjustment          | 4.3                           |
 | US-3.3 Movement History    | 4.4                           |
 | US-4.1 New Sale Screen     | 5.3                           |

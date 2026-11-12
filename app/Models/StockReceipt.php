@@ -15,13 +15,14 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $user_id
+ * @property string|null $idempotency_key
  * @property string|null $note
  * @property Carbon $received_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
  */
-#[Fillable(['user_id', 'note', 'received_at'])]
+#[Fillable(['user_id', 'idempotency_key', 'note', 'received_at'])]
 final class StockReceipt extends Model
 {
     /** @use HasFactory<StockReceiptFactory> */
