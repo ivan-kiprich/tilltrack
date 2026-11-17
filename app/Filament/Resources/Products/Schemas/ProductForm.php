@@ -8,6 +8,7 @@ use App\Actions\Categories\SaveCategory;
 use App\Actions\Products\SaveProduct;
 use App\Filament\Pages\ReceiveStock;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
+use App\Filament\Resources\Products\Actions\AdjustStockAction;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
@@ -128,13 +129,14 @@ final class ProductForm
             TextInput::make('quantity_display')
                 ->label('Quantity in stock')
                 ->helperText('Changes through stock receipts or stock adjustments.')
-                ->hintAction(
+                ->hintActions([
                     Action::make('receiveStock')
                         ->label('Receive stock')
                         ->icon('heroicon-o-arrow-down-tray')
                         ->url(fn (mixed $record): ?string => $record instanceof Product ? ReceiveStock::getUrl(['product' => $record->id]) : null)
                         ->visible(fn (mixed $record): bool => $record instanceof Product && ! $record->trashed() && ReceiveStock::canAccess()),
-                )
+                    AdjustStockAction::make(),
+                ])
                 ->disabled()
                 ->dehydrated(false)
                 ->formatStateUsing(fn (mixed $record): ?int => $record instanceof Product ? $record->quantity : null)

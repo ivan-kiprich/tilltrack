@@ -574,7 +574,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Validation: at least one line; quantity is a positive integer; product required
 - [x] Staff gets 403
 
-### Phase 4.3: Manual Stock Adjustment ⬜
+### Phase 4.3: Manual Stock Adjustment ✅
+
+> Implemented backend: `App\Actions\Stock\AdjustStock` (Gate `create` on `StockMovement`; locks the product row and refuses archived or deleted products under the lock; calculates the change from the locked quantity, so the counted value wins; turns a zero change and out-of-range values into validation errors; writes stock only through `ChangeStock` as `adjustment`, with the reason and a trimmed note). Enum `StockAdjustmentMode` (`change_by`, `set_count`). Filament row action `AdjustStockAction` on `ProductResource`, also a hint action next to "Receive stock" on the product edit page (closes the US-2.3 carry-over); the displayed quantity refreshes after a save.
+> User decisions (2026-11-12): reject a zero change; refuse archived products; the counted value wins; accept the double-submit risk (no idempotency key, no migration); the other questions use the recommended defaults (all reasons in both modes; the count is capped at 2,147,483,647); no commit, branch or PR (no remote), PR draft file only.
+> Carry-overs: 6 Low/Info security recommendations (no idempotency key; the policy ignores `is_active`; add a `string` rule to the note; the broad `InvalidArgumentException` catch; control and bidi characters in the note; no Livewire-level forged-call tests); MySQL locking untested (SQLite only); 7 PHPStan errors remain in phase 3.5 files (`ImportProducts`, `StoreFailedImportRows`); 4.4 should show the reason, the note and the derived "before" quantity.
 
 **Stories:** US-3.2
 
@@ -582,10 +586,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/StockAdjustmentTest.php`):
 
-- [ ] "Change by −3" decreases the quantity and logs an `adjustment` with reason and note
-- [ ] "Set counted quantity 7" results in quantity 7 with the correct delta logged
-- [ ] An adjustment resulting in negative stock fails validation
-- [ ] The reason is required; the note is required for `Other`
+- [x] "Change by −3" decreases the quantity and logs an `adjustment` with reason and note
+- [x] "Set counted quantity 7" results in quantity 7 with the correct delta logged
+- [x] An adjustment resulting in negative stock fails validation
+- [x] The reason is required; the note is required for `Other`
 
 ### Phase 4.4: Stock Movement History ⬜
 
@@ -899,7 +903,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-2.6 Staff Lookup        | 5.2                           |
 | US-2.7 Import              | 3.5 ✅                        |
 | US-3.1 Receive Stock       | 1.5, 4.1, 4.2 ✅              |
-| US-3.2 Adjustment          | 4.3                           |
+| US-3.2 Adjustment          | 4.3 ✅                        |
 | US-3.3 Movement History    | 4.4                           |
 | US-4.1 New Sale Screen     | 5.3                           |
 | US-4.2 Complete Sale       | 5.1, 5.4                      |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Filament\Resources\Products\Actions\AdjustStockAction;
 use App\Filament\Resources\Products\Actions\ArchiveProductsBulkAction;
 use App\Filament\Resources\Products\Actions\ReceiveStockAction;
 use App\Filament\Resources\Products\Actions\RemoveProductAction;
@@ -119,6 +120,7 @@ final class ProductsTable
                 EditAction::make()
                     ->hidden(fn (Product $record): bool => $record->trashed()),
                 ReceiveStockAction::make(),
+                AdjustStockAction::make(),
                 RestoreProductAction::make(),
                 RemoveProductAction::make(),
             ])
