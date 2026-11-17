@@ -591,7 +591,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] An adjustment resulting in negative stock fails validation
 - [x] The reason is required; the note is required for `Other`
 
-### Phase 4.4: Stock Movement History ⬜
+### Phase 4.4: Stock Movement History ✅
+
+> Implemented: `StockMovementResource` (`/admin/stock-movements`, Inventory group, index page only, `canCreate()` false, not globally searchable) and a read-only `StockMovementsRelationManager` on `ProductResource`, sharing `StockMovementsTable::configure(Table, bool $forProduct)`. Columns: date (shop timezone), product (archived marker), type badge, signed coloured change, derived "before", after, user (placeholder when null), reason, note, reference label. Sorted `created_at` desc, then `id` desc. Filters: product (searchable, includes archived; label shows SKU and category), type (multiple), date range (shop-timezone days converted to UTC, inclusive, either bound alone, reversed range swapped); persisted in session. `AdjustStockAction` dispatches `stock-movements-changed` so the history refreshes on the edit page. `StockMovementPolicy` unchanged.
+> User decisions (2026-11-17): archived-product history only through the global product filter; reference is a plain-text label ("Sale #12", "Refund on sale #12", "Receipt #5") until 6.2; stock_in rows fall back to `StockReceipt.note`; refresh the history after Adjust stock; keep filacheck's rewrite of the deprecated assertions in `StockAdjustmentTest.php`; no commit, branch or PR (no remote), PR draft file only.
+> Carry-overs: 6.2 must turn the reference labels into links (`TODO(6.2)` in `StockMovementsTable`); 5 Low/Info security items (a forged non-date filter value causes a 500 that persists in the session filter, so accept only `Y-m-d`; `%`/`_` act as wildcards in the product filter search; a forged non-string search term causes a TypeError; control/bidi characters in notes, from 4.3; the policy ignores `is_active`, from 4.3); 7 PHPStan errors remain in phase 3.5 files (`ImportProducts`, `StoreFailedImportRows`).
 
 **Stories:** US-3.3
 
@@ -601,10 +605,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/StockMovementResourceTest.php`):
 
-- [ ] The list shows movements newest first
-- [ ] Filtering by product, type and date range works
-- [ ] There are no create, edit or delete routes or actions
-- [ ] The product relation manager shows only that product's movements
+- [x] The list shows movements newest first
+- [x] Filtering by product, type and date range works
+- [x] There are no create, edit or delete routes or actions
+- [x] The product relation manager shows only that product's movements
 
 ---
 
@@ -904,7 +908,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-2.7 Import              | 3.5 ✅                        |
 | US-3.1 Receive Stock       | 1.5, 4.1, 4.2 ✅              |
 | US-3.2 Adjustment          | 4.3 ✅                        |
-| US-3.3 Movement History    | 4.4                           |
+| US-3.3 Movement History    | 4.4 ✅                        |
 | US-4.1 New Sale Screen     | 5.3                           |
 | US-4.2 Complete Sale       | 5.1, 5.4                      |
 | US-4.3 Stock Decrease      | 4.1, 5.1                      |

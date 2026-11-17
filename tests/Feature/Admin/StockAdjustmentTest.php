@@ -156,7 +156,7 @@ test('the list row action adjusts stock', function (): void {
             'amount' => 3,
             'reason' => StockAdjustmentReason::CountCorrection->value,
         ])
-        ->assertHasNoActionErrors()
+        ->assertHasNoFormErrors()
         ->assertNotified('Stock adjusted');
 
     expect($this->product->fresh()->quantity)->toBe(3);
@@ -169,7 +169,7 @@ test('domain errors land on the modal fields', function (): void {
             'amount' => -50,
             'reason' => StockAdjustmentReason::Damaged->value,
         ])
-        ->assertHasActionErrors(['amount']);
+        ->assertHasFormErrors(['amount']);
 
     expect($this->product->fresh()->quantity)->toBe(10);
 });
@@ -181,7 +181,7 @@ test('the modal requires a note for reason other', function (): void {
             'amount' => 1,
             'reason' => StockAdjustmentReason::Other->value,
         ])
-        ->assertHasActionErrors(['note' => 'required']);
+        ->assertHasFormErrors(['note' => 'required']);
 });
 
 test('the row action is hidden for archived products and for staff', function (): void {
@@ -204,7 +204,7 @@ test('the edit page hint action adjusts stock and refreshes the quantity display
             'amount' => 5,
             'reason' => StockAdjustmentReason::CountCorrection->value,
         ])
-        ->assertHasNoActionErrors()
+        ->assertHasNoFormErrors()
         ->assertSet('data.quantity_display', 15);
 
     expect($this->product->fresh()->quantity)->toBe(15);
@@ -217,5 +217,5 @@ test('edit page errors land on the modal fields', function (): void {
             'amount' => -99,
             'reason' => StockAdjustmentReason::Damaged->value,
         ])
-        ->assertHasActionErrors(['amount']);
+        ->assertHasFormErrors(['amount']);
 });

@@ -102,6 +102,7 @@ final class AdjustStockAction extends Action
                 }
 
                 $livewire->dispatch('refresh-sidebar');
+                $livewire->dispatch('stock-movements-change9d');
 
                 Notification::make()
                     ->title('Stock adjusted')
