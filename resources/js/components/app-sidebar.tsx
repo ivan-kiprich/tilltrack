@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutDashboard, Settings, ShoppingCart } from 'lucide-react';
+import { LayoutDashboard, Package, Settings, ShoppingCart } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,6 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as productsIndex } from '@/routes/products';
 import { edit } from '@/routes/profile';
 import { create } from '@/routes/sales';
 import type { NavItem } from '@/types';
@@ -24,6 +25,11 @@ export function AppSidebar() {
             title: 'New Sale',
             href: create(),
             icon: ShoppingCart,
+        },
+        {
+            title: 'Products',
+            href: productsIndex(),
+            icon: Package,
         },
         {
             title: 'Settings',

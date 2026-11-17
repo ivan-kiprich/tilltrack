@@ -638,7 +638,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Calling twice with the same idempotency key creates exactly one sale
 - [x] Archived products cannot be sold
 
-### Phase 5.2: Product Lookup Page (Staff + Owner) ⬜
+### Phase 5.2: Product Lookup Page (Staff + Owner) ✅
+
+> Implemented: `GET /products` (`products.index`, `auth` group) → `ProductLookupController@index` → Inertia `products/index`. `ProductLookupRequest` authorizes `viewAny` on `Product` (role-less users get 403) and sanitises input without redirects: `search` only if a string, trimmed, max 100 chars, matched as `lower(name) like ? escape '!'` with `!`, `%`, `_` escaped; `category` only if a positive integer of an existing category (descendants via `selfAndDescendantIds()`), otherwise ignored. 25 per page, name then id, `withQueryString()`. `ProductLookupResource` (explicit fields, reusable by 5.3): `id, name, category` (leaf name), `selling_price` (string), `quantity`, `stock_status` (`ok|low|out`). The global threshold is read once per request; when settings are missing, `low` comes from the per-product override only. A parity test (72 cases) keeps `stock_status` in line with `Product::isLowStock()`/`isOutOfStock()` and the scopes. Props also carry `categories` (`[{id, name: "Root > Child"}]`) and the sanitised `filters`. React page `resources/js/pages/products/index.tsx` (debounced search with partial reloads, category select, cards at 360 px, prev/next paging, text stock badges) and `resources/js/lib/format-money.ts` (`Intl.NumberFormat` with `shop.currency`). Products sidebar item for everyone in `app-sidebar.tsx`.
+> User decisions (2026-11-17): role-less users get 403 (the sidebar link stays visible); leaf category name on items, full paths only in the filter; 25 per page, fixed name sort, no sort UI and no low/out filters; missing settings → per-product override only. Work on branch `phase-5-2-product-lookup-page` (not merged to main).
+> Carry-overs: 360 px layout and sidebar highlight not checked in a browser; MySQL collation and `ESCAPE '!'` untested (SQLite only). Security Low: configure `trustHosts()`/trusted proxies (absolute pagination URLs come from the Host header; app-wide); `appends()` only `search`/`category` instead of `withQueryString()`; log the swallowed `QueryException` in the threshold lookup; optionally hide the Products link for role-less users; the "Placeholder: Phase 5.3" comment in `routes/web.php` now sits above the products route. The default `node` is v18, which breaks `vp check`/`vp build`; use Node 24 (`nvm use 24`). 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-2.6, US-5.2 (staff indicators)
 
@@ -651,12 +655,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Sales/ProductLookupTest.php`):
 
-- [ ] Staff and Owner can view the page
-- [ ] Search and category filter narrow the results
-- [ ] Archived products are excluded
-- [ ] The props never include `purchase_price` (assert missing on every item)
-- [ ] `stock_status` is `low` / `out` according to the thresholds
-- [ ] Guest is redirected to login
+- [x] Staff and Owner can view the page
+- [x] Search and category filter narrow the results
+- [x] Archived products are excluded
+- [x] The props never include `purchase_price` (assert missing on every item)
+- [x] `stock_status` is `low` / `out` according to the thresholds
+- [x] Guest is redirected to login
 
 ### Phase 5.3: New Sale Screen ⬜
 
