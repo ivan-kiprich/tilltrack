@@ -614,7 +614,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 5: Sales Recording (Owner + Staff, Inertia React)
 
-### Phase 5.1: `RecordSale` Action ⬜
+### Phase 5.1: `RecordSale` Action ✅
+
+> Implemented backend: `App\Actions\Sales\RecordSale` (Gate `create` on `Sale` first; UUID key check; input validation before any write: non-empty lines, quantity 1..2,147,483,647, duplicate product ids rejected "already on line N"; key lookup before any stock/archive check, so a replay returns the existing sale even after it used the last unit). One transaction: the `Sale` row is inserted first with placeholder totals to claim the unique key (a concurrent twin gets `UniqueConstraintViolationException` and receives the committed sale); products locked `withTrashed` in ascending id order; archived/missing → `ValidationException` on `lines.{i}.product_id`; stock checked for all lines before writing, the first short product (id order) throws `InsufficientStockException`; snapshots and totals in integer cents via `Money` with an overflow guard (`lines.{i}.quantity` / `lines`); `ChangeStock` (`sale`, reference = sale) per line. `number` comes from the existing `Sale::booted` hook. No migrations, no UI.
+> User decisions (2026-11-17): reject duplicate lines; report the first short line; validation error on money overflow; same key from another user returns the existing sale; no line cap; no activity log on creation. Work on branch `phase-5-1-record-sale-action` (not merged to main).
+> Carry-overs for 5.3/5.4 (security Medium): authorize `view` on the returned sale before exposing any of it (a replayed key can belong to another user); send Staff explicit field lists, never the `Sale`/`SaleItem` models or the exception's `product` (cost and `purchase_price` are not hidden); issue a fresh server-side idempotency key after every successful sale (a replay with different lines silently returns the original sale). Low: `StoreSaleRequest` should cap lines and validate `integer|min:1|max:2147483647` and `distinct` product ids; `SalePolicy::create` ignores `is_active`. The concurrent same-key branch and MySQL locking are untested (SQLite only). 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-4.2, US-4.3
 
@@ -627,12 +631,12 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Sales/RecordSaleTest.php`):
 
-- [ ] Creates the sale, items and totals correctly (`total_amount`, `total_cost`)
-- [ ] Decreases stock for each product and writes a `sale` movement referencing the sale
-- [ ] Price snapshots stay unchanged after a later product price edit
-- [ ] If one line exceeds stock, nothing is saved and all quantities are unchanged
-- [ ] Calling twice with the same idempotency key creates exactly one sale
-- [ ] Archived products cannot be sold
+- [x] Creates the sale, items and totals correctly (`total_amount`, `total_cost`)
+- [x] Decreases stock for each product and writes a `sale` movement referencing the sale
+- [x] Price snapshots stay unchanged after a later product price edit
+- [x] If one line exceeds stock, nothing is saved and all quantities are unchanged
+- [x] Calling twice with the same idempotency key creates exactly one sale
+- [x] Archived products cannot be sold
 
 ### Phase 5.2: Product Lookup Page (Staff + Owner) ⬜
 
