@@ -683,7 +683,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Search results contain no `purchase_price`
 - [x] Guest is redirected to login
 
-### Phase 5.4: Complete Sale & Confirmation ⬜
+### Phase 5.4: Complete Sale & Confirmation ✅
+
+> Implemented: `POST /sales` (`sales.store`, `SaleController@store`) validates with `StoreSaleRequest` (`lines` list of 1–100, `lines.*.product_id` integer, `distinct`, exists and not trashed, `lines.*.quantity` integer 1…`RecordSale::MAX_LINE_QUANTITY`, `idempotency_key` uuid lowercased; only `product_id`, `quantity` and the key are read, client prices are ignored) and calls the new `CompleteSale` action, which wraps the unchanged `RecordSale`. `CompleteSale` turns `InsufficientStockException` into a `lines.{i}.quantity` error naming the product and the available quantity, and on a replay rejects the key (one generic `idempotency_key` message) when the stored sale belongs to another user or its items differ from the posted lines. A failed submit comes back with a fresh `idempotencyKey`. Success redirects to `GET /sales/{sale}/done` (`sales.show`, numeric `{sale}`), which runs `Gate::authorize('view')` before loading anything and renders `sales/show` from `SaleConfirmationResource` (explicit fields: `id, number, status, status_label, sold_at, item_count, total_amount, lines[{id, product_name, quantity, unit_price, line_total}]`, plus `profit` for the Owner only; the key is absent for Staff, refunds load for the Owner only). React: "Complete sale" enabled with at least one line and disabled while sending, posts the cart with the key read from props at submit time, keeps the cart on errors (`preserveState`), shows per-line errors, 401 → login, 419 → reload; new `pages/sales/show.tsx` with a non-prefetched "New sale" link. Security fix pass (both High): the sidebar "New Sale" item is no longer prefetched (`NavItem.prefetch`), `create()` calls `Inertia::encryptHistory()`, `store()` calls `Inertia::clearHistory()`, and `create.tsx` keeps a sessionStorage list of used keys (max 50) and reloads `only: ['idempotencyKey']` when the current key is used.
+> User decisions (2026-11-19): the development phase covers backend and the React frontend; a key whose sale was recorded by another user is rejected for every role, Owner included; a used key with a different cart is rejected by comparing the posted lines with the stored items (no migration); 100-line cap; the Owner sees sale-level profit only (no per-line cost); Staff may reopen their own confirmation pages with no time limit. Work on branch `phase-5-4-complete-sale-confirmation` (not merged to main).
+> Carry-overs: replaying a key for a product archived since the first submit now fails validation instead of returning the sale. Security Medium (deferred): Owner profit stays in plaintext Inertia history after logout on a shared device (enable app-wide `encryptHistory` and `clearHistory` on logout via a custom Fortify `LogoutResponse`); a same-user replay with a different cart gets a generic "start a new sale" message without naming the sale already recorded, which can invite a duplicate after a lost response. Security Low: no rate limit on `POST /sales`; `SalePolicy::create` still ignores `is_active` (covered by `EnsureUserIsActive`); tests lack a role-less user on `sales.show`, and the key scan covers only `props.sale`. History encryption needs HTTPS: on plain HTTP (the `.local` host) only the sessionStorage guard protects back/forward. Not checked: browser QA of back after a sale, sidebar re-click within 30 s, the 401/419 flows and the 360 px layout; MySQL row locking (SQLite only). `CompleteSale::stockErrorKey` fallback line is unreachable (96.6% line coverage). `npm run check` needs Node ≥ 20 (crashes on v18). 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-4.2
 
@@ -694,10 +698,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Sales/StoreSaleTest.php`):
 
-- [ ] Staff can record a sale and is redirected to the confirmation page; the sale is attributed to them
-- [ ] Validation: empty lines, a quantity of 0, an unknown product and an archived product are rejected
-- [ ] Quantity above stock returns a validation error, and no sale or stock change happens
-- [ ] A double submit with the same idempotency key creates one sale
+- [x] Staff can record a sale and is redirected to the confirmation page; the sale is attributed to them
+- [x] Validation: empty lines, a quantity of 0, an unknown product and an archived product are rejected
+- [x] Quantity above stock returns a validation error, and no sale or stock change happens
+- [x] A double submit with the same idempotency key creates one sale
 - [ ] The Staff confirmation page props contain no profit or cost fields
 - [ ] The Owner confirmation page includes profit
 - [ ] Staff cannot view another user's sale confirmation (403)
@@ -922,7 +926,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-3.2 Adjustment          | 4.3 ✅                        |
 | US-3.3 Movement History    | 4.4 ✅                        |
 | US-4.1 New Sale Screen     | 5.3 ✅                        |
-| US-4.2 Complete Sale       | 5.1, 5.4                      |
+| US-4.2 Complete Sale       | 5.1, 5.4 ✅                   |
 | US-4.3 Stock Decrease      | 4.1, 5.1                      |
 | US-4.4 Void                | 6.3                           |
 | US-4.5 Refund              | 6.4                           |

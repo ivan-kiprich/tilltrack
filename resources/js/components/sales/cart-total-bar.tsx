@@ -1,13 +1,24 @@
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 type Props = {
     itemCount: number;
     total: string;
+    canSubmit: boolean;
+    processing: boolean;
+    onSubmit: () => void;
     className?: string;
 };
 
-export function CartTotalBar({ itemCount, total, className }: Props) {
+export function CartTotalBar({
+    itemCount,
+    total,
+    canSubmit,
+    processing,
+    onSubmit,
+    className,
+}: Props) {
     return (
         <div
             className={cn(
@@ -27,10 +38,17 @@ export function CartTotalBar({ itemCount, total, className }: Props) {
                 type="button"
                 size="lg"
                 className="h-11 shrink-0"
-                disabled
-                aria-disabled="true"
+                disabled={!canSubmit || processing}
+                aria-busy={processing}
+                onClick={onSubmit}
             >
-                Complete sale
+                {processing ? (
+                    <>
+                        <Spinner /> Completing...
+                    </>
+                ) : (
+                    'Complete sale'
+                )}
             </Button>
         </div>
     );

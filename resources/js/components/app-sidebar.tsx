@@ -25,6 +25,7 @@ export function AppSidebar() {
             title: 'New Sale',
             href: create(),
             icon: ShoppingCart,
+            prefetch: false,
         },
         {
             title: 'Products',

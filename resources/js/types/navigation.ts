@@ -13,4 +13,6 @@ export type NavItem = {
     isActive?: boolean;
     external?: boolean;
     badge?: number;
+    /** Pages that issue one-time tokens (e.g. idempotency keys) must set this to false. */
+    prefetch?: boolean;
 };

@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format-money';
 
 type Props = {
     line: CartLineModel;
+    error?: string;
     currency: string;
     decimals: number;
     onQuantityChange: (productId: number, quantity: number) => void;
@@ -17,12 +18,14 @@ type Props = {
 
 export function CartLine({
     line,
+    error,
     currency,
     decimals,
     onQuantityChange,
     onRemove,
 }: Props) {
     const inputId = useId();
+    const errorId = useId();
     const [draft, setDraft] = useState<string | null>(null);
 
     const commitDraft = () => {
@@ -73,6 +76,8 @@ export function CartLine({
                         inputMode="numeric"
                         pattern="[0-9]*"
                         className="h-11 w-16 text-center tabular-nums"
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? errorId : undefined}
                         value={draft ?? String(line.quantity)}
                         onChange={(event) =>
                             setDraft(event.target.value.replace(/\D/g, ''))
@@ -104,6 +109,15 @@ export function CartLine({
                     )}
                 </span>
             </div>
+            {error && (
+                <p
+                    id={errorId}
+                    role="alert"
+                    className="text-sm text-red-600 dark:text-red-400"
+                >
+                    {error}
+                </p>
+            )}
             <p
                 role="status"
                 aria-live="polite"

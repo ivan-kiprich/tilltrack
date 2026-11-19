@@ -18,6 +18,8 @@ Route::middleware(['auth'])->group(function (): void {
 
     Route::get('sales/new', [SaleController::class, 'create'])->name('sales.create');
     Route::get('sales/products', SaleProductSearchController::class)->name('sales.products');
+    Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
+    Route::get('sales/{sale}/done', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
 });
 
 Route::get('downloads/product-import-failures/{file}', DownloadFailedProductImportController::class)
