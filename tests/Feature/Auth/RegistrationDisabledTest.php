@@ -32,7 +32,7 @@ test('registration and verification routes are not registered', function (): voi
 });
 
 test('unverified users can access protected pages', function (): void {
-    $this->actingAs(User::factory()->unverified()->create());
+    $this->actingAs(User::factory()->unverified()->staff()->create());
 
     $this->get(route('sales.create'))->assertOk();
     $this->get(route('security.edit'))->assertOk();

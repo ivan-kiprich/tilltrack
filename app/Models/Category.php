@@ -257,6 +257,22 @@ final class Category extends Model
     }
 
     /**
+     * Flat category list for client-side pickers, sorted by name.
+     *
+     * @return list<array{id: int, name: string, parent_id: int|null}>
+     */
+    public static function treeForPicker(): array
+    {
+        $nodes = [];
+
+        foreach (self::query()->orderBy('name')->get(['id', 'parent_id', 'name']) as $category) {
+            $nodes[] = ['id' => $category->id, 'name' => $category->name, 'parent_id' => $category->parent_id];
+        }
+
+        return $nodes;
+    }
+
+    /**
      * Active (non-archived) product count per category id, including all descendants.
      *
      * Two queries in total, rolled up in PHP.

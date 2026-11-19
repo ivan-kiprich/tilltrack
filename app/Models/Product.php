@@ -16,10 +16,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 /**
  * @property int $id
@@ -172,6 +175,48 @@ final class Product extends Model
     public static function globalLowStockThreshold(): int
     {
         return app(ShopSettings::class)->low_stock_threshold;
+    }
+
+    /**
+     * The shop-wide threshold, or null when settings are missing or unreadable.
+     */
+    public static function globalLowStockThresholdOrNull(): ?int
+    {
+        try {
+            return self::globalLowStockThreshold();
+        } catch (MissingSettings) {
+            return null;
+        } catch (QueryException $exception) {
+            Log::warning('Shop settings could not be read for the low-stock threshold.', [
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Limit the query to products whose name contains the term, case-insensitively and literally.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function matchingName(Builder $query, string $term): void
+    {
+        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term));
+
+        $query->whereRaw("lower(name) like ? escape '!'", ['%'.$escaped.'%']);
+    }
+
+    /**
+     * Limit the query to products in the category or any of its descendants.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function inCategoryTree(Builder $query, Category $category): void
+    {
+        $query->whereIn('category_id', $category->selfAndDescendantIds());
     }
 
     /**

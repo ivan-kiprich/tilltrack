@@ -9,10 +9,8 @@ use App\Http\Resources\ProductLookupResource;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 final class ProductLookupController
 {
@@ -22,18 +20,12 @@ final class ProductLookupController
     {
         $search = $request->search();
         $category = $request->category();
-        $globalThreshold = self::globalLowStockThreshold();
+        $globalThreshold = Product::globalLowStockThresholdOrNull();
 
         $products = Product::query()
             ->with('category:id,name')
-            ->when($search !== null, function (Builder $query) use ($search): void {
-                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower((string) $search));
-
-                $query->whereRaw("lower(name) like ? escape '!'", ['%'.$escaped.'%']);
-            })
-            ->when($category !== null, function (Builder $query) use ($category): void {
-                $query->whereIn('category_id', $category?->selfAndDescendantIds() ?? []);
-            })
+            ->when($search !== null, fn (Builder $query) => $query->matchingName($search))
+            ->when($category !== null, fn (Builder $query) => $query->inCategoryTree($category))
             ->orderBy('name')
             ->orderBy('id')
             ->paginate(self::PER_PAGE)
@@ -58,14 +50,5 @@ final class ProductLookupController
                 'category' => $category?->id,
             ],
         ]);
-    }
-
-    private static function globalLowStockThreshold(): ?int
-    {
-        try {
-            return Product::globalLowStockThreshold();
-        } catch (MissingSettings|QueryException) {
-            return null;
-        }
     }
 }

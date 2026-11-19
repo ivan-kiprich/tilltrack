@@ -106,13 +106,10 @@ test('staff receive no owner-only props', function (): void {
             ->where('adminUrl', null));
 });
 
-test('a user without a role is treated as staff', function (): void {
+test('a user without a role is forbidden on sales.create', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('sales.create'))
-        ->assertInertia(fn (Assert $page): Assert => $page
-            ->where('auth.user.is_owner', false)
-            ->where('lowStockCount', null)
-            ->where('adminUrl', null));
+        ->assertForbidden();
 });
 
 test('staff props contain no cost or profit fields', function (): void {

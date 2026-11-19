@@ -662,7 +662,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] `stock_status` is `low` / `out` according to the thresholds
 - [x] Guest is redirected to login
 
-### Phase 5.3: New Sale Screen ⬜
+### Phase 5.3: New Sale Screen ✅
+
+> Implemented: `GET /sales/new` (`sales.create`) is now `SaleController@create` (`Gate::authorize('create', Sale::class)`) rendering `sales/create` with `idempotencyKey` (fresh `Str::uuid()` per load) and `categories` (`Category::treeForPicker()`: `[{id, name (leaf), parent_id}]` by name). New `GET /sales/products` (`sales.products`, invokable `SaleProductSearchController`, `SaleProductSearchRequest` authorizes `create Sale`) returns `{data: [...]}` via `ProductLookupResource`: in stock (`quantity > 0`), non-archived, max 25, name then id; an empty query returns the first 25. The 5.2 search logic is shared, not copied: `Product::matchingName` / `inCategoryTree` scopes, `Product::globalLowStockThresholdOrNull()` (now logs `QueryException`, closing the 5.2 Low), and the `SanitizesProductSearch` trait used by both requests. React: `pages/sales/create.tsx` with `hooks/use-product-search.ts` (300 ms debounce, `useHttp`, request-id guard against stale replies, 401 → login, 419 → reload), `lib/cart.ts` (reducer, integer cents), `components/sales/*` (category chips with drill-down, results, cart line with +/− and typed quantity clamped to stock, sticky total bar). "Complete sale" is rendered but always disabled.
+> User decisions (2026-11-17): role-less users get 403 on both routes (approved edits to `SharedPropsTest` and `RegistrationDisabledTest`); "Complete sale" shown and disabled until 5.4; empty search returns the first 25 in-stock products; `SalesCreatePlaceholderTest.php` kept unchanged; categories as `{id, name, parent_id}`, "−" disabled at 1 with an explicit Remove, cart in memory only. Work on branch `phase-5-3-new-sale-screen` (not merged to main).
+> Carry-overs for 5.4: refresh the idempotency key after every successful sale (history restore brings back a used key); authorize `view` on a replayed sale and ideally reject a key replayed by another user; optionally `encryptHistory` on the page and `clearHistory` on logout; enable "Complete sale" when the cart has at least one line and post `lines[{product_id, quantity}]` + `idempotency_key` from the cart state. Security Low: `toCents` in `cart.ts` returns 0 for a malformed price and drops the fraction of a price for 0-decimal currencies (JPY; display only); the threshold warning logs without a stack trace and on every search during an outage; `/sales/products` has no rate limit; invalid UTF-8 in search is not scrubbed; the 5.2 `withQueryString()` item is still open. Not checked: 360 px layout and cart behaviour in a browser (incl. a possible gap below the sticky bar from the layout's mobile bottom padding); MySQL collation and `ESCAPE '!'`. 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-4.1
 
@@ -674,10 +678,10 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Sales/NewSalePageTest.php`):
 
-- [ ] Owner and Staff can open the page; it includes an idempotency key
-- [ ] Product search returns only in-stock, non-archived products matching the term
-- [ ] Search results contain no `purchase_price`
-- [ ] Guest is redirected to login
+- [x] Owner and Staff can open the page; it includes an idempotency key
+- [x] Product search returns only in-stock, non-archived products matching the term
+- [x] Search results contain no `purchase_price`
+- [x] Guest is redirected to login
 
 ### Phase 5.4: Complete Sale & Confirmation ⬜
 
@@ -917,7 +921,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-3.1 Receive Stock       | 1.5, 4.1, 4.2 ✅              |
 | US-3.2 Adjustment          | 4.3 ✅                        |
 | US-3.3 Movement History    | 4.4 ✅                        |
-| US-4.1 New Sale Screen     | 5.3                           |
+| US-4.1 New Sale Screen     | 5.3 ✅                        |
 | US-4.2 Complete Sale       | 5.1, 5.4                      |
 | US-4.3 Stock Decrease      | 4.1, 5.1                      |
 | US-4.4 Void                | 6.3                           |
