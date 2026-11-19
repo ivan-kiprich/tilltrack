@@ -711,7 +711,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 6: Sales History & Corrections (Owner, Filament)
 
-### Phase 6.1: Sales History ⬜
+### Phase 6.1: Sales History ✅
+
+> Implemented: read-only `SaleResource` list at `/admin/sales` (Owner panel only, Sales group, no create, edit, view or delete pages or actions). Columns: number, sold_at in shop timezone, recorded by, items (sum of quantities), total (gross), profit (refunds deducted), status badge. Filters: date preset (Today, Yesterday, This week, This month, Custom), status (all 4 cases, multiple) and recorded by (individual user, deactivated users included). Default sort is `sold_at` newest first. Summary row covers all filtered pages and excludes voided sales. `App\Support\ShopPeriod` computes half-open shop-timezone UTC bounds (week starts Monday, invalid custom dates ignored, reversed range swapped). `App\Enums\DateRangePreset` holds the preset keys. No migration, no React change.
+>
+> User decisions (2026-11-19): the summary deducts each listed sale's own refunds, whatever the refund date (matches row profit); the Total column stays gross; the user filter picks an individual user; Items is the sum of quantities (matches 5.4 `item_count`); "This week" starts on Monday, set explicitly; the list opens with no date filter; all 4 `SaleStatus` cases are offered in the status filter; Filament only (no `resources/js` changes). Work on branch `phase-6-1-sales-history` (not merged to main).
+>
+> Carry-overs: Security Low: a crafted `?filters[status][values][0][]=x` link can 500 `/admin/sales` and stick in the session (panel-wide pattern, also on StockMovements and Products; hardening optional); no `Cache-Control: no-store` on admin pages, so Back after logout may show profit from bfcache (panel-wide, Info); `toCents()` maps non-numeric aggregates to `0` (Low, consider throwing); `tableRecordsPerPage` not validated (Info). Forward guard for 6.3/6.4: `SalePolicy::update`, `delete`, `restore` and `forceDelete` still return true for the Owner; before adding any record action, return false there and use dedicated abilities (`void`, `refund`) on custom actions, plus a `Gate::forUser($owner)->denies('delete', $sale)` test. StockMovementsTable sorts by id before the sort column (id-first, only valid while ids follow time). 6.1 summary deducts refunds per listed sale, while 7.1 deducts by refund date; document the difference. Not done: SQLite only (MySQL untested); browser QA at 360 px. 7 PHPStan errors remain in phase 3.5 files (ImportProducts, StoreFailedImportRows).
 
 **Stories:** US-6.3
 
@@ -721,11 +727,11 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/SaleResourceListTest.php`):
 
-- [ ] Lists sales newest first
-- [ ] The date filter "Today" uses the shop timezone (a sale at 23:30 local time is on the correct day)
-- [ ] Status and user filters work
-- [ ] Summary totals exclude voided sales and deduct refunds
-- [ ] Staff gets 403
+- [x] Lists sales newest first
+- [x] The date filter "Today" uses the shop timezone (a sale at 23:30 local time is on the correct day)
+- [x] Status and user filters work
+- [x] Summary totals exclude voided sales and deduct refunds
+- [x] Staff gets 403
 
 ### Phase 6.2: Sale Details ⬜
 
@@ -934,7 +940,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
 | US-6.1 Today's Summary     | 7.1, 7.2                      |
 | US-6.2 Top Sellers         | 7.1, 7.3                      |
-| US-6.3 Sales History       | 6.1                           |
+| US-6.3 Sales History       | 6.1 ✅                        |
 | US-6.4 Sale Details        | 6.2                           |
 | US-7.1 Shop Settings       | 1.7, 2.8 ✅                   |
 | US-8.1 Discount            | 9.1                           |
