@@ -37,6 +37,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read string $profit
+ * @property-read string $refunded_amount
+ * @property-read string $refunded_cost
  * @property-read User $recordedBy
  * @property-read User|null $voidedBy
  * @property-read Collection<int, SaleItem> $items
@@ -115,6 +117,42 @@ final class Sale extends Model
 
             foreach ($this->refunds as $refund) {
                 $cents -= Money::toCents((string) $refund->amount) - Money::toCents((string) $refund->cost_amount);
+            }
+
+            return Money::fromCents($cents);
+        })->withoutObjectCaching();
+    }
+
+    /**
+     * Sum of refund amounts, as a 2-decimal string. Eager-load `refunds` when listing.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function refundedAmount(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $cents = 0;
+
+            foreach ($this->refunds as $refund) {
+                $cents += Money::toCents((string) $refund->amount);
+            }
+
+            return Money::fromCents($cents);
+        })->withoutObjectCaching();
+    }
+
+    /**
+     * Sum of refund costs (cost of the returned goods), as a 2-decimal string.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function refundedCost(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $cents = 0;
+
+            foreach ($this->refunds as $refund) {
+                $cents += Money::toCents((string) $refund->cost_amount);
             }
 
             return Money::fromCents($cents);

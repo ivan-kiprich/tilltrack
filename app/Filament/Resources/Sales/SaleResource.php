@@ -6,10 +6,13 @@ namespace App\Filament\Resources\Sales;
 
 use App\Enums\AdminNavigationGroup;
 use App\Filament\Resources\Sales\Pages\ListSales;
+use App\Filament\Resources\Sales\Pages\ViewSale;
+use App\Filament\Resources\Sales\Schemas\SaleInfolist;
 use App\Filament\Resources\Sales\Tables\SalesTable;
 use App\Models\Sale;
 use BackedEnum;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * Read-only sales history. Sales are written only by the sale actions.
+ * Read-only sales history and sale details. Sales are written only by the sale actions.
  */
 final class SaleResource extends Resource
 {
@@ -35,7 +38,14 @@ final class SaleResource extends Resource
 
     protected static ?string $navigationLabel = 'Sales history';
 
+    protected static ?string $recordTitleAttribute = 'number';
+
     protected static bool $isGloballySearchable = false;
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return SaleInfolist::configure($schema);
+    }
 
     public static function table(Table $table): Table
     {
@@ -59,6 +69,7 @@ final class SaleResource extends Resource
     {
         return [
             'index' => ListSales::route('/'),
+            'view' => ViewSale::route('/{record}'),
         ];
     }
 }

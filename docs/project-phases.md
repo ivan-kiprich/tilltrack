@@ -733,7 +733,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Summary totals exclude voided sales and deduct refunds
 - [x] Staff gets 403
 
-### Phase 6.2: Sale Details ⬜
+### Phase 6.2: Sale Details ✅
+
+> Implemented: read-only `ViewSale` page at `/admin/sales/{record}` on the 6.1 `SaleResource` (Owner panel only; pages are `index` and `view`, no create or edit routes; `getHeaderActions()` returns `[]`). The infolist (`Sales/Schemas/SaleInfolist.php`, the repo's first) has sections Sale (number, sold_at in shop timezone, recorded by, status), Items (product name snapshot with an "(archived)" marker, quantity, unit price, unit cost, line total, gross line profit, refunded quantity), Totals (total, profit = `Sale::profit`, plus refunded amount and refunded cost when refunds exist), Void (reason, voided by with a placeholder when the user is gone, voided at; voided sales only) and Refunds (oldest first: date, user, reason, amount and a nested items table; only when present). Details are eager-loaded in `ViewSale::resolveRecord`, so the query count stays flat as lines and refunds grow. New integer-cent accessors `SaleItem::line_profit`, `Sale::refunded_amount` and `Sale::refunded_cost`; `Sale::profit` is unchanged, so the page and the 6.1 list show the same figure. `SalePolicy::update`, `delete`, `restore` and `forceDelete` now return false for everyone (closes the 6.1 guard). Sales history rows open the page through `recordUrl` (still no record actions). Stock-movement Sale, Void and Refund references link to the sale view (refunds via `sale_id`); receipts and "(deleted)" references have no link; label text unchanged. `peck.json` ignores "infolist".
+>
+> User decisions (2026-11-20): line profit is gross (`line_total − line_cost`) with a refunded-quantity column; sale profit is net of refunds (equals `Sale::profit`), with refunded amount and refunded cost shown in the totals; refunds are listed oldest first; `SalePolicy` update/delete/restore/forceDelete deny now, `void`/`refund` abilities are left to 6.3/6.4; approved edits to `SaleResourceListTest` (the view route now exists), `PolicyTest` (the "only owners may restore or force delete sales" test became "nobody may update, delete, restore or force delete sales") and `StockMovementResourceTest`; the whole list row opens the view (no View action); references keep the "Sale #id" text; archived lines get an "(archived)" marker; Filament only, no `resources/js` changes; no Void/Refund actions. Work on branch `phase-6-2-sale-details` (not merged to main).
+>
+> Carry-overs: US-6.4 AC5 (Void and Refund actions) stays open for 6.3/6.4. Guard for 6.3/6.4: add dedicated `void`/`refund` policy abilities instead of re-enabling `update`/`delete`; actions must use `->authorize(...)` and `requiresConfirmation()`, and set `voided_by`/`user_id` from the logged-in user. A voided sale still shows a profit figure (total minus cost), as in the 6.1 list. Security Low: admin pages are not served `Cache-Control: no-store`, so the back button after logout can redisplay them, and this page now shows unit cost and profit per line (panel-wide, pre-existing); control/bidi characters in reasons and names are escaped but can spoof text; no `trustHosts()`/`trustProxies()`. Info: `SaleInfolist` uses `$record->product->trashed()` without `?->` (safe today because the foreign key blocks hard-deleting a product with sales); the escaping test covers `void_reason` only, not the refund reason or the product name snapshot. Not checked: the 7-column items table at 360 px in a browser; MySQL (SQLite only). 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-6.4
 
@@ -741,8 +747,8 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/SaleViewTest.php`):
 
-- [ ] Shows all lines with snapshotted prices and correct line profit
-- [ ] Shows the void and refund history when present
+- [x] Shows all lines with snapshotted prices and correct line profit
+- [x] Shows the void and refund history when present
 
 ### Phase 6.3: Void Sale ⬜
 
@@ -941,7 +947,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-6.1 Today's Summary     | 7.1, 7.2                      |
 | US-6.2 Top Sellers         | 7.1, 7.3                      |
 | US-6.3 Sales History       | 6.1 ✅                        |
-| US-6.4 Sale Details        | 6.2                           |
+| US-6.4 Sale Details        | 6.2 ✅                        |
 | US-7.1 Shop Settings       | 1.7, 2.8 ✅                   |
 | US-8.1 Discount            | 9.1                           |
 | US-8.2 SKU/Barcode         | 9.2                           |

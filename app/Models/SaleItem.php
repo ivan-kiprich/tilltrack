@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Money;
 use Database\Factories\SaleItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int $refunded_quantity
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read string $line_profit
  * @property-read Sale $sale
  * @property-read Product $product
  * @property-read Collection<int, SaleRefundItem> $refundItems
@@ -72,6 +75,18 @@ final class SaleItem extends Model
             'line_cost' => 'decimal:2',
             'refunded_quantity' => 'integer',
         ];
+    }
+
+    /**
+     * Gross line profit (line total - line cost), ignoring refunds, as a 2-decimal string.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function lineProfit(): Attribute
+    {
+        return Attribute::get(
+            fn (): string => Money::fromCents(Money::toCents((string) $this->line_total) - Money::toCents((string) $this->line_cost))
+        )->withoutObjectCaching();
     }
 
     /**

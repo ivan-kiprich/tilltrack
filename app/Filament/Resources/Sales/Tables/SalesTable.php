@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Sales\Tables;
 
 use App\Enums\DateRangePreset;
 use App\Enums\SaleStatus;
+use App\Filament\Resources\Sales\SaleResource;
 use App\Models\Sale;
 use App\Models\User;
 use App\Support\Money;
@@ -99,6 +100,7 @@ final class SalesTable
                     ->searchable()
                     ->options(fn (): array => self::userOptions()),
             ])
+            ->recordUrl(fn (Sale $record): string => SaleResource::getUrl('view', ['record' => $record]))
             ->defaultSort('sold_at', 'desc')
             ->summaries(pageCondition: false)
             ->persistFiltersInSession()

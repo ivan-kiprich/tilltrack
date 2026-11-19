@@ -275,11 +275,13 @@ test('the resource is read-only', function (): void {
     expect(SaleResource::canCreate())->toBeFalse()
         ->and(Route::has('filament.admin.resources.sales.create'))->toBeFalse()
         ->and(Route::has('filament.admin.resources.sales.edit'))->toBeFalse()
-        ->and(Route::has('filament.admin.resources.sales.view'))->toBeFalse();
+        ->and(Route::has('filament.admin.resources.sales.view'))->toBeTrue();
 
+    $sale = historySale('2026-03-01 10:00:00');
     $table = Livewire::test(ListSales::class)->instance()->getTable();
 
-    expect($table->getRecordActions())->toBeEmpty()
+    expect($table->getRecordUrl($sale))->toBe(SaleResource::getUrl('view', ['record' => $sale]))
+        ->and($table->getRecordActions())->toBeEmpty()
         ->and($table->getFlatBulkActions())->toBeEmpty()
         ->and(Livewire::test(ListSales::class)->instance()->getCachedHeaderActions())->toBeEmpty();
 });

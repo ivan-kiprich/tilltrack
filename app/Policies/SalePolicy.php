@@ -7,6 +7,9 @@ namespace App\Policies;
 use App\Models\Sale;
 use App\Models\User;
 
+/**
+ * Sales are immutable; 6.3/6.4 add dedicated `void`/`refund` abilities.
+ */
 final class SalePolicy
 {
     public function viewAny(User $user): bool
@@ -26,21 +29,21 @@ final class SalePolicy
 
     public function update(User $user, Sale $sale): bool
     {
-        return $user->isOwner();
+        return false;
     }
 
     public function delete(User $user, Sale $sale): bool
     {
-        return $user->isOwner();
+        return false;
     }
 
     public function restore(User $user, Sale $sale): bool
     {
-        return $user->isOwner();
+        return false;
     }
 
     public function forceDelete(User $user, Sale $sale): bool
     {
-        return $user->isOwner();
+        return false;
     }
 }

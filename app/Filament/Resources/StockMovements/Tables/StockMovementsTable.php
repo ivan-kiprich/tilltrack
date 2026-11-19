@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\StockMovements\Tables;
 
 use App\Enums\StockMovementType;
+use App\Filament\Resources\Sales\SaleResource;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleRefund;
@@ -93,6 +94,7 @@ final class StockMovementsTable
                 ->placeholder('-'),
             TextColumn::make('reference')
                 ->state(fn (StockMovement $record): ?string => self::referenceLabel($record))
+                ->url(fn (StockMovement $record): ?string => self::referenceUrl($record))
                 ->placeholder('-'),
         ];
 
@@ -205,9 +207,7 @@ final class StockMovementsTable
     }
 
     /**
-     * Plain-text label of the source document.
-     *
-     * TODO(6.2): link to the sale / refund detail pages once they exist.
+     * Plain-text label of the source document (linked to the sale view where one exists).
      */
     private static function referenceLabel(StockMovement $movement): ?string
     {
@@ -222,6 +222,20 @@ final class StockMovementsTable
             $reference instanceof SaleRefund => 'Refund on sale #'.$reference->sale_id,
             $reference instanceof StockReceipt => 'Receipt #'.$reference->getKey(),
             default => '(deleted)',
+        };
+    }
+
+    /**
+     * Sale view URL for sale and refund references; receipts and missing references have none.
+     */
+    private static function referenceUrl(StockMovement $movement): ?string
+    {
+        $reference = $movement->reference_type === null ? null : $movement->reference;
+
+        return match (true) {
+            $reference instanceof Sale => SaleResource::getUrl('view', ['record' => $reference]),
+            $reference instanceof SaleRefund => SaleResource::getUrl('view', ['record' => $reference->sale_id]),
+            default => null,
         };
     }
 }

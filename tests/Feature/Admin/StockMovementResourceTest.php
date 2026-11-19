@@ -7,6 +7,7 @@ use App\Enums\StockAdjustmentReason;
 use App\Enums\StockMovementType;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\RelationManagers\StockMovementsRelationManager;
+use App\Filament\Resources\Sales\SaleResource;
 use App\Filament\Resources\StockMovements\Pages\ListStockMovements;
 use App\Filament\Resources\StockMovements\StockMovementResource;
 use App\Models\Product;
@@ -166,6 +167,30 @@ test('reference labels cover sale, void, refund, receipt and deleted records', f
         ->assertTableColumnStateSet('reference', 'Refund on sale #'.$refund->sale_id, $refundRow)
         ->assertTableColumnStateSet('reference', 'Receipt #'.$receipt->id, $receiptRow)
         ->assertTableColumnStateSet('reference', '(deleted)', $goneRow);
+});
+
+test('sale and refund references link to the sale view, receipts and deleted rows do not', function (): void {
+    $sale = Sale::factory()->create();
+    $refund = SaleRefund::factory()->create();
+    $receipt = StockReceipt::factory()->create();
+
+    $saleRow = movement($this->product, ['type' => StockMovementType::Sale, 'reason' => null, 'reference_type' => 'sale', 'reference_id' => $sale->id]);
+    $voidRow = movement($this->product, ['type' => StockMovementType::Void, 'reason' => null, 'reference_type' => 'sale', 'reference_id' => $sale->id]);
+    $refundRow = movement($this->product, ['type' => StockMovementType::Refund, 'reason' => null, 'reference_type' => 'sale_refund', 'reference_id' => $refund->id]);
+    $receiptRow = StockMovement::factory()->stockIn($receipt)->create(['product_id' => $this->product->id]);
+    $goneRow = movement($this->product, ['type' => StockMovementType::Sale, 'reason' => null, 'reference_type' => 'sale', 'reference_id' => 999999]);
+
+    $table = Livewire::test(ListStockMovements::class)->instance()->getTable();
+    $url = fn (StockMovement $row): ?string => $table->getColumn('reference')->record($row->load('reference'))->getUrl();
+
+    expect($url($saleRow))->toBe(SaleResource::getUrl('view', ['record' => $sale]))
+        ->and($url($voidRow))->toBe(SaleResource::getUrl('view', ['record' => $sale]))
+        ->and($url($refundRow))->toBe(SaleResource::getUrl('view', ['record' => $refund->sale_id]))
+        ->and($url($receiptRow))->toBeNull()
+        ->and($url($goneRow))->toBeNull();
+
+    Livewire::test(StockMovementsRelationManager::class, ['ownerRecord' => $this->product, 'pageClass' => EditProduct::class])
+        ->assertSeeHtml(SaleResource::getUrl('view', ['record' => $sale]));
 });
 
 test('stock-in rows fall back to the receipt note', function (): void {

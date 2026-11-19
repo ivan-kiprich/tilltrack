@@ -113,13 +113,16 @@ test('only active owners can access the admin panel', function (): void {
         ->and(User::factory()->create()->canAccessPanel($panel))->toBeFalse();
 });
 
-test('only owners may restore or force delete sales', function (): void {
+test('nobody may update, delete, restore or force delete sales', function (): void {
     $sale = Sale::factory()->create();
-    $staff = userWith('staff');
+    $owner = userWith('owner');
 
-    foreach (['restore', 'forceDelete'] as $ability) {
-        expect(userWith('owner')->can($ability, $sale))->toBeTrue($ability)
-            ->and($staff->can($ability, $sale))->toBeFalse($ability)
+    foreach (['update', 'delete', 'restore', 'forceDelete'] as $ability) {
+        expect($owner->can($ability, $sale))->toBeFalse($ability)
+            ->and(userWith('staff')->can($ability, $sale))->toBeFalse($ability)
             ->and(userWith('none')->can($ability, $sale))->toBeFalse($ability);
     }
+
+    expect($owner->can('view', $sale))->toBeTrue()
+        ->and($owner->can('viewAny', Sale::class))->toBeTrue();
 });
