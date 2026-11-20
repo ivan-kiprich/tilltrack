@@ -8,7 +8,7 @@ use App\Models\Sale;
 use App\Models\User;
 
 /**
- * Sales are immutable; 6.3/6.4 add dedicated `void`/`refund` abilities.
+ * Sales are immutable except through the dedicated `void` (6.3) and `refund` (6.4) abilities.
  */
 final class SalePolicy
 {
@@ -25,6 +25,11 @@ final class SalePolicy
     public function create(User $user): bool
     {
         return $user->isOwner() || $user->isStaff();
+    }
+
+    public function void(User $user, Sale $sale): bool
+    {
+        return $user->isOwner();
     }
 
     public function update(User $user, Sale $sale): bool

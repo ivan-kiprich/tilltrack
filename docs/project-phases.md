@@ -750,7 +750,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Shows all lines with snapshotted prices and correct line profit
 - [x] Shows the void and refund history when present
 
-### Phase 6.3: Void Sale ⬜
+### Phase 6.3: Void Sale ✅
+
+> Implemented: `App\Actions\Sales\VoidSale::handle(User $actor, Sale $sale, string $reason)` checks the new Owner-only `SalePolicy::void` ability, trims the reason (required, max 255, `ValidationException` keyed `reason`), then in one transaction locks the sale row, re-checks `status = completed` (otherwise `App\Exceptions\SaleNotVoidableException`), locks products in ascending id order (as `RecordSale`), writes one `ChangeStock` `void` movement per line for `refundableQuantity()` (lines with nothing to restore are skipped; the actor is the movement user and the sale the reference), sets status `voided`, `voided_at`, `voided_by` (from the actor) and `void_reason`, and writes a manual activity entry (log `sales`, event `voided`, causer = actor, properties `{old, attributes}`). A `ChangeStock` overflow becomes `SaleNotVoidableException` and rolls the whole void back. Filament `Sales/Actions/VoidSaleAction` ("Void sale") is the only `ViewSale` header action: `->authorize('void')`, `requiresConfirmation()`, danger colour, required text-only reason (max 255), visible for completed sales only; validation errors map onto the modal field, a refusal shows an escaped danger notification and reloads the record, success shows "Sale voided". `ViewSale::hydrate()` calls `parent::hydrate()` (so `SalePolicy::view` runs on every Livewire round-trip) and re-applies `SaleInfolist::loadDetails()` (closes the 6.2 security Info on missing eager loads after re-hydration). `SalePolicy::update`, `delete`, `restore` and `forceDelete` still return false. No migration and no `resources/js` changes.
+>
+> User decisions (2026-11-20): only `completed` sales are voidable; the "minus already refunded quantities" rule is kept as a defensive guard (a completed sale has nothing refunded), so partially refunded, refunded and voided sales hide the action and the action class throws. "Excluded from dashboard totals" is proven through `Sale::countable()` and the 6.1 summary row; "cannot be voided or refunded again" tests the void half only (see carry-overs). Activity is a manual entry, `LogsActivity` is not added to `Sale` (keeps the 5.1 decision). Approved rewrite of the 6.2 `SaleViewTest` "no header actions" test (the only header action is `void`, hidden unless the sale is completed) and a new `PolicyTest` case "only owners may void sales". After the security review (0 Critical/High) the Medium finding and three Lows (array reason, unescaped refusal notification body, dropped exception chain) were fixed in a fix pass. Work on branch `phase-6-3-void-sale`, created from `phase-6-2-sale-details` because main does not contain 6.2 yet (not merged to main).
+>
+> Carry-overs: dashboard exclusion of voided sales is proven via `Sale::countable()` only; 7.1/7.2 must build on `countable()`. The "cannot be refunded again" half goes to 6.4: `RefundSale` must lock the sale row first, refuse voided sales and use a dedicated `refund` ability. 8.1 activity viewer must read the void entry from `properties` (not `attribute_changes`) and escape `properties.attributes.void_reason`. If `VoidSale` ever gets a caller outside the Owner panel, re-check the `is_active` rule there. A Staff replay of a 5.4 idempotency key for a since-voided sale returns the voided sale with no stock change. No test asserts the escaped refusal notification body. Security Low (not fixed): a reason made only of zero-width/format characters (U+200B, U+FEFF, …) passes the trim and shows blank in the audit trail (same family as the deferred control/bidi characters). Info: a MySQL lock-wait timeout or deadlock surfaces as a 500 (fully rolled back; single transaction attempt). Not checked: concurrent voids and row locking on MySQL (SQLite ignores `lockForUpdate`; only the status re-check under the lock is tested); the void modal at 360 px in a browser. 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-4.4
 
@@ -759,13 +765,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/VoidSaleTest.php`):
 
-- [ ] Voiding restores all quantities and writes `void` movements referencing the sale
-- [ ] Status becomes `voided` with reason, user and timestamp
-- [ ] A voided sale is excluded from dashboard totals
-- [ ] A voided sale cannot be voided or refunded again
-- [ ] The reason is required
-- [ ] A partially refunded sale cannot be voided (action hidden and action class throws)
-- [ ] Staff cannot void (403)
+- [x] Voiding restores all quantities and writes `void` movements referencing the sale
+- [x] Status becomes `voided` with reason, user and timestamp
+- [x] A voided sale is excluded from dashboard totals (via `Sale::countable()` and the 6.1 summary; dashboard itself in 7.1/7.2)
+- [x] A voided sale cannot be voided or refunded again (void half; refund half in 6.4)
+- [x] The reason is required
+- [x] A partially refunded sale cannot be voided (action hidden and action class throws)
+- [x] Staff cannot void (403)
 
 ### Phase 6.4: Refund Items ⬜
 
@@ -940,7 +946,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.1 New Sale Screen     | 5.3 ✅                        |
 | US-4.2 Complete Sale       | 5.1, 5.4 ✅                   |
 | US-4.3 Stock Decrease      | 4.1, 5.1                      |
-| US-4.4 Void                | 6.3                           |
+| US-4.4 Void                | 6.3 ✅                        |
 | US-4.5 Refund              | 6.4                           |
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |

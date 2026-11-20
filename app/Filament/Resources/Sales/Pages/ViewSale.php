@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Sales\Pages;
 
+use App\Filament\Resources\Sales\Actions\VoidSaleAction;
 use App\Filament\Resources\Sales\SaleResource;
 use App\Filament\Resources\Sales\Schemas\SaleInfolist;
 use App\Models\Sale;
@@ -16,7 +17,19 @@ final class ViewSale extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [VoidSaleAction::make()];
+    }
+
+    /**
+     * Livewire restores the record without the ordered eager loads, so reapply them on every round-trip.
+     */
+    public function hydrate(): void
+    {
+        parent::hydrate();
+
+        if ($this->record instanceof Sale) {
+            SaleInfolist::loadDetails($this->record);
+        }
     }
 
     protected function resolveRecord(int|string $key): Model

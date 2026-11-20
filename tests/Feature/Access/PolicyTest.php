@@ -126,3 +126,13 @@ test('nobody may update, delete, restore or force delete sales', function (): vo
     expect($owner->can('view', $sale))->toBeTrue()
         ->and($owner->can('viewAny', Sale::class))->toBeTrue();
 });
+
+test('only owners may void sales', function (): void {
+    $staff = userWith('staff');
+    $sale = Sale::factory()->create(['user_id' => $staff->id]);
+
+    expect(userWith('owner')->can('void', $sale))->toBeTrue()
+        ->and(userWith('both')->can('void', $sale))->toBeTrue()
+        ->and($staff->can('void', $sale))->toBeFalse()
+        ->and(userWith('none')->can('void', $sale))->toBeFalse();
+});

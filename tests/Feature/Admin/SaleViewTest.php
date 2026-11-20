@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SaleStatus;
 use App\Filament\Resources\Sales\Pages\ViewSale;
 use App\Models\Product;
 use App\Models\Sale;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Settings\ShopSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -138,8 +140,15 @@ test('access is limited to active owners and unknown ids are 404', function (): 
     $this->get('/admin/sales/abc')->assertNotFound();
 });
 
-test('the page has no header actions', function (): void {
-    expect(viewSale(Sale::factory()->create())->instance()->getCachedHeaderActions())->toBeEmpty();
+test('the only header action is void, hidden unless the sale is completed', function (): void {
+    $completed = viewSale(Sale::factory()->create());
+
+    expect(collect($completed->instance()->getCachedHeaderActions())->map->getName()->all())->toBe(['void']);
+    $completed->assertActionVisible('void');
+
+    foreach ([SaleStatus::PartiallyRefunded, SaleStatus::Refunded, SaleStatus::Voided] as $status) {
+        viewSale(Sale::factory()->create(['status' => $status]))->assertActionHidden('void');
+    }
 });
 
 test('the query count does not grow with lines and refunds', function (): void {
@@ -168,4 +177,12 @@ test('the query count does not grow with lines and refunds', function (): void {
     $large = $count($build(10, 4));
 
     expect($large)->toBe($small);
+});
+
+test('a view permission revoked after mount refuses the next round-trip', function (): void {
+    $page = viewSale(Sale::factory()->create());
+
+    Gate::before(fn (User $user, string $ability): ?bool => $ability === 'view' ? false : null);
+
+    $page->call('$refresh')->assertForbidden();
 });
