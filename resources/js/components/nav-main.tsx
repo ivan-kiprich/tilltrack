@@ -31,7 +31,10 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                     <span>{item.title}</span>
                                 </a>
                             ) : (
-                                <Link href={item.href} prefetch={item.prefetch ?? true}>
+                                <Link
+                                    href={item.href}
+                                    prefetch={item.prefetch ?? true}
+                                >
                                     {item.icon && <item.icon />}
                                     <span>{item.title}</span>
                                 </Link>
