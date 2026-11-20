@@ -773,7 +773,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] A partially refunded sale cannot be voided (action hidden and action class throws)
 - [x] Staff cannot void (403)
 
-### Phase 6.4: Refund Items ⬜
+### Phase 6.4: Refund Items ✅
+
+> Implemented: `App\Actions\Sales\RefundSale::handle(User $actor, Sale $sale, array $quantities /* sale_item_id => qty */, string $reason, bool $returnToStock = true): SaleRefund` checks the new Owner-only `SalePolicy::refund` ability, trims and validates the reason (required, max 255) and the quantities (whole numbers, at least one line above 0; errors keyed `reason`, `lines`, `lines.{sale_item_id}`), then in one transaction locks the sale row, re-checks `Sale::isRefundable()` (status `completed` or `partially_refunded`; otherwise `App\Exceptions\SaleNotRefundableException`), locks the sale's items, re-checks that every line belongs to the sale and that each quantity is ≤ `refundableQuantity()`, creates the `SaleRefund` and its items with amounts and costs in integer cents from the line snapshots (`user_id` = actor, `refunded_at` = now, `returned_to_stock` on every item), increments `refunded_quantity`, writes one `ChangeStock` `refund` movement per line referencing the `SaleRefund` when stock is returned (products locked in ascending id order, archived ones included), sets status `refunded` when nothing is left to refund and `partially_refunded` otherwise, and writes a manual activity entry (log `sales`, event `refunded`, causer = actor). A `ChangeStock` overflow becomes `SaleNotRefundableException` (cause kept as `previous`) and rolls the whole refund back. Filament `Sales/Actions/RefundSaleAction` ("Refund") sits next to Void on `ViewSale`: `->authorize('refund')`, `requiresConfirmation()`, a fixed table repeater with one prefilled row per line that still has units (product, sold and refundable quantity shown read-only, quantity input default 0, max the refundable quantity; hidden `sale_item_id` validated `bail|integer|distinct`; no add, delete or reorder), one "Return to stock" toggle (default on) and a required text-only reason; visible only for a refundable sale with units left. Validation errors map onto the modal fields (per row through the repeater keys); a refusal shows an escaped danger notification and reloads the details; success shows "Sale refunded". No migration and no `resources/js` changes.
+>
+> User decisions (2026-11-20): one "Return to stock" toggle per refund (a mixed return is recorded as two refunds; per-line can be added later without a migration); fixed prefilled repeater rows; the refund-date test proves the 7.1 rule through `refunded_at` and `ShopPeriod` (Europe/Kyiv shop timezone, a refund late on D1 UTC counts in the shop's Today, not Yesterday), while the 6.1 summary deducts refunds per listed sale by design; a manual activity entry like the void; approved rewrite of the `SaleViewTest` header-actions test (now `void` and `refund`) and a new `PolicyTest` case "only owners may refund sales"; voided and fully refunded sales refuse refunds (this completes the refund half of the 6.3 test). After the security review (0 Critical/High) two Lows were fixed in a fix pass: a forged array line id is now a form error instead of a 500, and the sale's items are locked inside the transaction. The duplicate-refund Medium was deferred. Work on branch `phase-6-4-refund-items` from main (not merged to main).
+>
+> Carry-overs: Security Medium (deferred): if the response to a refund submit is lost and the Owner submits again, a second refund is recorded (capped by the units sold, but refunds cannot be undone in the app); the fix needs a migration (`sale_refunds.idempotency_key`, unique per sale, created when the modal opens and checked under the sale lock). Low: reasons made only of zero-width/format characters pass the trim in both refund and void (as in 6.3). Info: a MySQL lock-wait timeout or deadlock surfaces as a 500 (fully rolled back). The refund-date rule is proven via `refunded_at`; the 7.1 dashboard must deduct refunds by `refunded_at`. 8.1 activity viewer must escape `reason` and `lines[].product_name` in the refund entry, and the audit row stays atomic only while activity-log buffering is off. `SalePolicy::refund` ignores `is_active` (fine while the panel is the only caller). 9.1 discounts must pro-rate refund amounts. After an overflow refusal the notification can show HTML entities (escaped, then sanitized; cosmetic). Two tests call the private `formErrors` mapping through reflection because the stale-tab path is unreachable through Livewire. Not checked: the refund modal layout in a browser (column alignment with the hidden field, 360 px); concurrent refunds and row locking on MySQL (SQLite only). 7 PHPStan errors remain in phase 3.5 files.
 
 **Stories:** US-4.5
 
@@ -787,13 +793,13 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 **Tests** (`tests/Feature/Admin/RefundSaleTest.php`):
 
-- [ ] A partial refund of one line sets status `partially_refunded` and the correct refund amount and cost
-- [ ] Refunding everything sets status `refunded`
-- [ ] Refunding more than the refundable quantity fails validation
-- [ ] "Return to stock" off does not change stock or write a movement
-- [ ] "Return to stock" on increases stock and writes a `refund` movement
-- [ ] The refund reduces revenue and profit on the **refund date**, not the sale date
-- [ ] Staff cannot refund (403)
+- [x] A partial refund of one line sets status `partially_refunded` and the correct refund amount and cost
+- [x] Refunding everything sets status `refunded`
+- [x] Refunding more than the refundable quantity fails validation
+- [x] "Return to stock" off does not change stock or write a movement
+- [x] "Return to stock" on increases stock and writes a `refund` movement
+- [x] The refund reduces revenue and profit on the **refund date**, not the sale date (via `refunded_at` and `ShopPeriod`; dashboard itself in 7.1)
+- [x] Staff cannot refund (403)
 
 ---
 
@@ -947,7 +953,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.2 Complete Sale       | 5.1, 5.4 ✅                   |
 | US-4.3 Stock Decrease      | 4.1, 5.1                      |
 | US-4.4 Void                | 6.3 ✅                        |
-| US-4.5 Refund              | 6.4                           |
+| US-4.5 Refund              | 6.4 ✅                        |
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
 | US-6.1 Today's Summary     | 7.1, 7.2                      |

@@ -61,6 +61,16 @@ test('only owners may import products', function (): void {
         ->and(userWith('none')->can('import', Product::class))->toBeFalse();
 });
 
+test('only owners may refund sales', function (): void {
+    $staff = userWith('staff');
+    $own = Sale::factory()->create(['user_id' => $staff->id]);
+
+    expect(userWith('owner')->can('refund', $own))->toBeTrue()
+        ->and(userWith('both')->can('refund', $own))->toBeTrue()
+        ->and($staff->can('refund', $own))->toBeFalse()
+        ->and(userWith('none')->can('refund', $own))->toBeFalse();
+});
+
 test('staff may create sales and view only their own', function (): void {
     $staff = userWith('staff');
     $own = Sale::factory()->create(['user_id' => $staff->id]);

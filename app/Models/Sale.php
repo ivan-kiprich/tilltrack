@@ -171,6 +171,14 @@ final class Sale extends Model
     }
 
     /**
+     * Whether the sale is in a state that still allows refunds (completed or partially refunded).
+     */
+    public function isRefundable(): bool
+    {
+        return in_array($this->status, [SaleStatus::Completed, SaleStatus::PartiallyRefunded], true);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function recordedBy(): BelongsTo

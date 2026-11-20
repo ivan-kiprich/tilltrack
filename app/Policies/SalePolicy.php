@@ -32,6 +32,11 @@ final class SalePolicy
         return $user->isOwner();
     }
 
+    public function refund(User $user, Sale $sale): bool
+    {
+        return $user->isOwner();
+    }
+
     public function update(User $user, Sale $sale): bool
     {
         return false;

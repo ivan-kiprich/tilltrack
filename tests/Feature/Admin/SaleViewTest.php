@@ -140,14 +140,18 @@ test('access is limited to active owners and unknown ids are 404', function (): 
     $this->get('/admin/sales/abc')->assertNotFound();
 });
 
-test('the only header action is void, hidden unless the sale is completed', function (): void {
+test('the header actions are void and refund, shown according to the sale status', function (): void {
     $completed = viewSale(Sale::factory()->create());
 
-    expect(collect($completed->instance()->getCachedHeaderActions())->map->getName()->all())->toBe(['void']);
+    expect(collect($completed->instance()->getCachedHeaderActions())->map->getName()->all())->toBe(['void', 'refund']);
     $completed->assertActionVisible('void');
 
-    foreach ([SaleStatus::PartiallyRefunded, SaleStatus::Refunded, SaleStatus::Voided] as $status) {
-        viewSale(Sale::factory()->create(['status' => $status]))->assertActionHidden('void');
+    $partial = Sale::factory()->create(['status' => SaleStatus::PartiallyRefunded]);
+    saleLine($partial, ['quantity' => 2, 'refunded_quantity' => 1]);
+    viewSale($partial)->assertActionHidden('void')->assertActionVisible('refund');
+
+    foreach ([SaleStatus::Refunded, SaleStatus::Voided] as $status) {
+        viewSale(Sale::factory()->create(['status' => $status]))->assertActionHidden('void')->assertActionHidden('refund');
     }
 });
 
