@@ -7,6 +7,8 @@ namespace App\Support;
 use App\Enums\DateRangePreset;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
+use Carbon\CarbonPeriodImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use InvalidArgumentException;
 
@@ -36,6 +38,16 @@ final class ShopPeriod
         };
 
         return [$start->utc(), $end->utc()];
+    }
+
+    /**
+     * A preset as a UTC period for SalesReport; its end is exclusive (half-open [start, end)).
+     */
+    public static function periodForPreset(DateRangePreset $preset, ?CarbonInterface $now = null): CarbonPeriod
+    {
+        [$start, $end] = self::forPreset($preset, $now);
+
+        return CarbonPeriodImmutable::create($start, $end);
     }
 
     /**

@@ -805,18 +805,24 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 
 ## Phase 7: Dashboard & Alerts (Owner, Filament)
 
-### Phase 7.1: `SalesReport` Query Service ⬜
+### Phase 7.1: `SalesReport` Query Service ✅
+
+> Implemented: `App\Services\SalesReport` (the first class in `app/Services`, no authorization of its own): `summary(CarbonPeriod $period): array{revenue: string, profit: string, sales_count: int, items_sold: int}` and `topProducts(CarbonPeriod $period, int $limit): list<array{product_id: int, name: string, quantity: int, revenue: string, profit: string}>`. Period bounds are copied to `CarbonImmutable` and converted to UTC; the start is inclusive and the end always exclusive (`>= start AND < end`), whatever the `CarbonPeriod` options; a period without an end, a bound with microseconds, or a `$limit` below 1 throws `InvalidArgumentException`. Revenue and profit are non-voided sales (`Sale::countable()`, used as a `whereIn` subquery) by `sold_at` minus refunds (`amount`, `cost_amount`) by `refunded_at`, summed in integer cents (`ROUND(x*100)`) and returned as 2-decimal strings via `Money::fromCents` (`'0.00'` for an empty period; can be negative in a refund-only period). `summary()` runs 4 fixed aggregate queries inside one `DB::transaction()` (sales, items sold, refund headers, refunded units); `topProducts()` is one query: a `UNION ALL` of sold lines and negated refunded lines in the period (alias `report_lines`), joined to `products` (archived included, current name), grouped by `product_id`, `HAVING` net quantity > 0, ordered by quantity desc, revenue desc, `product_id` asc. A private `integer()` helper throws `UnexpectedValueException` on a non-numeric aggregate instead of returning 0. New `ShopPeriod::periodForPreset(DateRangePreset, ?CarbonInterface $now)` returns a `CarbonPeriodImmutable` with the existing shop-timezone UTC bounds. No migration (`sales.sold_at`, `sales.status` and `sale_refunds.refunded_at` are already indexed), no UI, no `resources/js` changes.
+>
+> User decisions (2026-11-20): keep the `CarbonPeriod` signature with an always-exclusive end, plus a `ShopPeriod` helper that builds one from a `DateRangePreset`; money as 2-decimal strings; `items_sold` is net (refunded units deducted on the refund date) while `sales_count` counts every non-voided sale; top products leave out net quantity ≤ 0 and show the current product name, grouped by `product_id`; `topProducts($period, 0)` throws. After the security review (0 Critical/High/Medium) three Lows were fixed in a fix pass: the summary queries run in one transaction (consistent snapshot), bounds with microseconds are rejected (an `endOfDay()` end would otherwise drop the last second), and the subquery alias `lines` (a MySQL reserved word) became `report_lines`. Work on branch `phase-7-1-sales-report` from main (not merged to main).
+>
+> Carry-overs: the 6.1 history summary deducts each listed sale's own refunds, while `SalesReport` deducts refunds by `refunded_at` (intentional; the two agree when sales and refunds fall in the same period). 9.1 discounts: per-product revenue comes from `sale_items.line_total` and summary revenue from `sales.total_amount`, so they diverge once sale-level discounts exist, and refunds must be pro-rated. The 6.4 duplicate-refund Medium is still open and would be deducted twice here. 6.1 `SalesTable` still duplicates the countable filter and its `toCents()` maps non-numeric values to 0. Forward guards for 7.2–7.5: every widget gets an Owner-only `canView()`, and `SalesReport` is never called from shared Inertia props, controllers, routes or an API; 7.3 maps its period filter with a closed `match`/`tryFrom()` with a default, never lets `Custom` through, rejects array values, keeps the limit a constant 10, and builds "Last 7 days" in the shop timezone through `ShopPeriod` (end = start of the next day, never `endOfDay()`); 7.2 % change compares integer cents and handles a zero or negative baseline; product names are never rendered with `->html()`; 7.5 must not run 30 `summary()` calls on the default 5-second widget poll (disable or slow the poll, or add one grouped method that splits days by shop-local date in PHP). Security Low (pre-existing, not in this diff): `ShopContext::timezone()` silently falls back to UTC if the settings query fails. The `integer()` guard is tested through reflection (unreachable through the public API). Not checked: MySQL (UNION of unsigned and negated quantities, DECIMAL strings, strict GROUP BY; SQLite only). 7 PHPStan errors remain in phase 3.5 files.
 
 - `App\Services\SalesReport`: `summary(CarbonPeriod): array{revenue, profit, sales_count, items_sold}` and `topProducts(CarbonPeriod, int $limit)`
 - Revenue/profit = non-voided sales in the period by `sold_at`, minus refunds in the period by `refunded_at`. Periods are built in the shop timezone.
 
 **Tests** (`tests/Feature/Reports/SalesReportTest.php`):
 
-- [ ] Revenue and profit are summed correctly across several sales
-- [ ] Voided sales are excluded
-- [ ] Refunds are deducted on the refund date
-- [ ] The day boundary respects the shop timezone
-- [ ] Top products are ordered by net quantity sold (refunds deducted) and include revenue and profit
+- [x] Revenue and profit are summed correctly across several sales
+- [x] Voided sales are excluded
+- [x] Refunds are deducted on the refund date
+- [x] The day boundary respects the shop timezone
+- [x] Top products are ordered by net quantity sold (refunds deducted) and include revenue and profit
 
 ### Phase 7.2: Today's Summary Widget ⬜
 
@@ -956,8 +962,8 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.5 Refund              | 6.4 ✅                        |
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
-| US-6.1 Today's Summary     | 7.1, 7.2                      |
-| US-6.2 Top Sellers         | 7.1, 7.3                      |
+| US-6.1 Today's Summary     | 7.1 ✅, 7.2                   |
+| US-6.2 Top Sellers         | 7.1 ✅, 7.3                   |
 | US-6.3 Sales History       | 6.1 ✅                        |
 | US-6.4 Sale Details        | 6.2 ✅                        |
 | US-7.1 Shop Settings       | 1.7, 2.8 ✅                   |
