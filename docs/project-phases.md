@@ -824,17 +824,23 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] The day boundary respects the shop timezone
 - [x] Top products are ordered by net quantity sold (refunds deducted) and include revenue and profit
 
-### Phase 7.2: Today's Summary Widget ⬜
+### Phase 7.2: Today's Summary Widget ✅
 
 **Stories:** US-6.1
+
+> Implemented: `App\Filament\Widgets\TodaySummaryWidget` (final `StatsOverviewWidget`, auto-discovered, sort 1, heading "Today", polling every 60 s, lazy loading on): four stats (Revenue, Profit, Sales count, Items sold) from `SalesReport::summary()` for `ShopPeriod::periodForPreset()` with `Today` and `Yesterday`, both built from one `now`. The % change is computed in integer cents and rounded half away from zero. Description rules: "Same as yesterday" when both days are equal, "No sales yesterday" for a zero yesterday with a non-zero today, "Yesterday: <value>" for a zero-on-a-sales-day or negative baseline, otherwise "±N% vs yesterday" with a trend icon and colour. Money goes through `Number::currency()` in `ShopContext::currency()`. Owner-only: an active Owner is checked in `canView()`, `mount()` and `getStats()` (security Lows 1-3 fixed). 19 tests in `tests/Feature/Admin/DashboardStatsTest.php`.
+>
+> User decisions (2026-11-23): the baseline is all of yesterday; a zero or negative yesterday shows text, never a %; polling every 60 s; a zero net yesterday on a day with sales shows "Yesterday: <value>"; the security fix pass covers Lows 1-3 only.
+>
+> Carry-overs: Security Low 4 (not fixed): the `(string)` casts turn a failed `Number::currency()`/`Number::format()` into an empty string. Low 5 (not fixed): the active-Owner rule is duplicated in 4 places; add `User::isActiveOwner()` and a `viewSalesReports` Gate before 7.3. 7.3-7.5 widgets must also gate `getStats()`/data methods (not only `canView()`), keep lazy loading on and keep the explicit `mount()` check. The Staff 403 on `/admin` is proven by `tests/Feature/Access/RoleAccessTest.php` (not duplicated). Inherited: 6.4 duplicate-refund Medium (deducted twice in today's figures), admin pages not `no-store` (back button after logout can show today's profit), `ShopContext::timezone()` silent UTC fallback. Currency assertions need the intl extension. Not checked: MySQL (SQLite only); the 4-card stacking at 360 px in a browser. 7 PHPStan errors remain in phase 3.5 files.
 
 - `StatsOverviewWidget`: Today's revenue, profit, sales count and items sold, each with a % change vs yesterday. Stacks on mobile.
 
 **Tests** (`tests/Feature/Admin/DashboardStatsTest.php`):
 
-- [ ] The widget shows today's totals from `SalesReport`
-- [ ] The comparison shows the correct % change vs yesterday (including when yesterday was 0)
-- [ ] Staff cannot see the dashboard (403 on `/admin`)
+- [x] The widget shows today's totals from `SalesReport`
+- [x] The comparison shows the correct % change vs yesterday (including when yesterday was 0)
+- [x] Staff cannot see the dashboard (403 on `/admin`) (proven by `tests/Feature/Access/RoleAccessTest.php`; widget `canView()` tested in DashboardStatsTest)
 
 ### Phase 7.3: Top-Selling Products Widget ⬜
 
@@ -962,7 +968,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.5 Refund              | 6.4 ✅                        |
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
-| US-6.1 Today's Summary     | 7.1 ✅, 7.2                   |
+| US-6.1 Today's Summary     | 7.1 ✅, 7.2 ✅                |
 | US-6.2 Top Sellers         | 7.1 ✅, 7.3                   |
 | US-6.3 Sales History       | 6.1 ✅                        |
 | US-6.4 Sale Details        | 6.2 ✅                        |
