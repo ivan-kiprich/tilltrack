@@ -859,17 +859,23 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] Shows products ordered by quantity for the selected period
 - [x] Changing the period changes the results
 
-### Phase 7.4: Low-Stock Widget ⬜
+### Phase 7.4: Low-Stock Widget ✅
 
 **Stories:** US-5.2
+
+> Implemented: `App\Filament\Widgets\LowStockWidget` (final `TableWidget`, auto-discovered, sort 3, half width beside 7.3, lazy, polls every 60 s, heading "Low stock"): up to 10 active low/out-of-stock products from `LowStockAlert::constrain()`, ordered by quantity, name, id (fixed order and limit, no pagination, sorting, search or filters). Columns Product (escaped), Category (hidden below `sm`), Qty badge (red at 0, amber when low), Threshold (own or global, `—` when settings are missing); the query selects only the shown columns (no prices). Row action: the existing `ReceiveStockAction` (link to the Receive stock page with the product preselected; all writes via `App\Actions\Stock\ReceiveStock`). Header link "View all" to the product list with the Stock filter (low + out) and quantity ascending. Owner-only via `User::isActiveOwner()` in `canView()`, `mount()` and the query closure. When shop settings are missing, it lists out-of-stock and per-product-threshold products and says the global threshold could not be read (no false all-clear). 22 tests in `tests/Feature/Admin/LowStockWidgetTest.php`.
+>
+> User decisions (2026-11-23): Receive stock is a link to the existing page (not a modal); access via `User::isActiveOwner()` (not the `viewSalesReports` Gate); top 10 plus "View all" (no pagination); "View all" also sorts by quantity and is always shown; extra Threshold column; Category hidden on phones; security fix pass: threshold-unavailable warning (Low 1) and column-limited query (Info 1); tampered search/grouping 500 (Low 2) accepted.
+>
+> Carry-overs: Security Low 2 (accepted): a malformed `tableSearch`/`tableGrouping` (e.g. an array) throws a 500 inside Filament; only the logged-in Owner can send it, nothing is persisted or shown. Following "View all" replaces the Owner's saved product-list filters (Filament URL-filter behaviour); crafted `?filters=` links can save odd filter state in the session. Resolves the 4.2 carry-over (low-stock widget entry point). Inherited: 6.4 duplicate-refund Medium, admin pages not `no-store`, 4.2 `StockReceiptPolicy` Medium. Not checked: MySQL (SQLite only); the 360 px layout in a browser. 7 PHPStan errors remain in phase 3.5 files.
 
 - Table widget: low and out-of-stock products, lowest quantity first; row action "Receive stock"
 
 **Tests** (`tests/Feature/Admin/LowStockWidgetTest.php`):
 
-- [ ] Lists only low/out-of-stock products, ordered by quantity ascending
-- [ ] Changing the global threshold changes which products appear (products with an override are unaffected)
-- [ ] The "Receive stock" action increases quantity, and the product drops off the list when above its threshold
+- [x] Lists only low/out-of-stock products, ordered by quantity ascending
+- [x] Changing the global threshold changes which products appear (products with an override are unaffected)
+- [x] The "Receive stock" action increases quantity, and the product drops off the list when above its threshold
 
 ### Phase 7.5: Sales Trend Chart (optional) ⬜
 
@@ -973,7 +979,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-4.4 Void                | 6.3 ✅                        |
 | US-4.5 Refund              | 6.4 ✅                        |
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
-| US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
+| US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4 ✅              |
 | US-6.1 Today's Summary     | 7.1 ✅, 7.2 ✅                |
 | US-6.2 Top Sellers         | 7.1 ✅, 7.3 ✅                |
 | US-6.3 Sales History       | 6.1 ✅                        |
