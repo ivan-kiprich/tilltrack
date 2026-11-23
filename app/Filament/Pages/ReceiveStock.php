@@ -74,8 +74,7 @@ final class ReceiveStock extends Page
         $user = Auth::user();
 
         return $user instanceof User
-            && $user->isOwner()
-            && $user->is_active
+            && $user->isActiveOwner()
             && Gate::forUser($user)->allows('create', StockReceipt::class);
     }
 

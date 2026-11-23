@@ -11,6 +11,7 @@ enum DateRangePreset: string implements HasLabel
     case Today = 'today';
     case Yesterday = 'yesterday';
     case ThisWeek = 'this_week';
+    case Last7Days = 'last_7_days';
     case ThisMonth = 'this_month';
     case Custom = 'custom';
 
@@ -23,6 +24,7 @@ enum DateRangePreset: string implements HasLabel
             self::Today => 'Today',
             self::Yesterday => 'Yesterday',
             self::ThisWeek => 'This week',
+            self::Last7Days => 'Last 7 days',
             self::ThisMonth => 'This month',
             self::Custom => 'Custom range',
         };

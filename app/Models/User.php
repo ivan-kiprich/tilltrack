@@ -84,11 +84,19 @@ final class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * Whether the user is an Owner whose account is active.
+     */
+    public function isActiveOwner(): bool
+    {
+        return $this->isOwner() && $this->is_active;
+    }
+
+    /**
      * Only active owners may enter the admin panel.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isOwner() && $this->is_active;
+        return $this->isActiveOwner();
     }
 
     /**

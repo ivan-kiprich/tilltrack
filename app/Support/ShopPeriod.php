@@ -33,6 +33,7 @@ final class ShopPeriod
             DateRangePreset::Today => [$today, $tomorrow],
             DateRangePreset::Yesterday => [$today->subDay()->startOfDay(), $today],
             DateRangePreset::ThisWeek => [$today->startOfWeek(CarbonInterface::MONDAY), $tomorrow],
+            DateRangePreset::Last7Days => [$today->subDays(6)->startOfDay(), $tomorrow],
             DateRangePreset::ThisMonth => [$today->startOfMonth(), $tomorrow],
             DateRangePreset::Custom => throw new InvalidArgumentException('A custom range has no fixed bounds; use forDays().'),
         };

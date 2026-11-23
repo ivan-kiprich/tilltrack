@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Role as PermissionRole;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -82,4 +83,42 @@ test('making an owner does not persist the user or assign roles', function (): v
     expect($user->exists)->toBeFalse()
         ->and(User::count())->toBe(0)
         ->and(PermissionRole::count())->toBe(0);
+});
+
+test('isActiveOwner is true only for an active owner', function (?string $role, bool $active, bool $expected): void {
+    $factory = User::factory();
+    $factory = match ($role) {
+        'owner' => $factory->owner(),
+        'staff' => $factory->staff(),
+        default => $factory,
+    };
+    $user = $active ? $factory->create() : $factory->inactive()->create();
+
+    expect($user->isActiveOwner())->toBe($expected);
+})->with([
+    'active owner' => ['owner', true, true],
+    'inactive owner' => ['owner', false, false],
+    'active staff' => ['staff', true, false],
+    'no role' => [null, true, false],
+]);
+
+test('the viewSalesReports gate allows only an active owner', function (?string $role, bool $active, bool $expected): void {
+    $factory = User::factory();
+    $factory = match ($role) {
+        'owner' => $factory->owner(),
+        'staff' => $factory->staff(),
+        default => $factory,
+    };
+    $user = $active ? $factory->create() : $factory->inactive()->create();
+
+    expect(Gate::forUser($user)->allows('viewSalesReports'))->toBe($expected);
+})->with([
+    'active owner' => ['owner', true, true],
+    'inactive owner' => ['owner', false, false],
+    'active staff' => ['staff', true, false],
+    'no role' => [null, true, false],
+]);
+
+test('the viewSalesReports gate denies guests', function (): void {
+    expect(Gate::allows('viewSalesReports'))->toBeFalse();
 });

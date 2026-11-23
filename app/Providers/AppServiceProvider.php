@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -34,6 +35,17 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureMorphMap();
+        $this->configureGates();
+    }
+
+    /**
+     * Define application-wide abilities.
+     *
+     * spatie/laravel-permission's Gate::before would grant `viewSalesReports` to any user holding a permission of that name, bypassing the is_active check, so no permission with that name must be created.
+     */
+    protected function configureGates(): void
+    {
+        Gate::define('viewSalesReports', fn (User $user): bool => $user->isActiveOwner());
     }
 
     /**

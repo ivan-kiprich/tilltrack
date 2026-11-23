@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Actions\Settings\RecordShopSettingsChange;
 use App\Enums\AdminNavigationGroup;
 use App\Enums\Currency;
+use App\Models\User;
 use App\Settings\ShopSettings;
 use BackedEnum;
 use DateTimeZone;
@@ -111,6 +112,6 @@ final class ManageShop extends SettingsPage
     {
         $user = auth()->user();
 
-        return $user !== null && $user->isOwner() && $user->is_active;
+        return $user instanceof User && $user->isActiveOwner();
     }
 }

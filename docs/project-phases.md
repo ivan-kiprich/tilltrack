@@ -842,16 +842,22 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 - [x] The comparison shows the correct % change vs yesterday (including when yesterday was 0)
 - [x] Staff cannot see the dashboard (403 on `/admin`) (proven by `tests/Feature/Access/RoleAccessTest.php`; widget `canView()` tested in DashboardStatsTest)
 
-### Phase 7.3: Top-Selling Products Widget ⬜
+### Phase 7.3: Top-Selling Products Widget ✅
 
 **Stories:** US-6.2
+
+> Implemented: `App\Filament\Widgets\TopProductsWidget` (final `TableWidget`, auto-discovered, sort 2, half width, lazy, polls every 60 s): top 10 products (constant limit) from `SalesReport::topProducts()` for `ShopPeriod::periodForPreset()`, columns Product / Qty / Revenue / Profit (escaped names, money in the shop currency, negative profit in red), rows keyed by product id. Period filter above the table, applied instantly: Today, Last 7 days (default, not persisted), This month; a closed resolver maps anything else to Last 7 days. New `DateRangePreset::Last7Days` + `ShopPeriod` arm (today and the 6 previous shop-local days, end = start of tomorrow), which the Sales history filter also offers. New `User::isActiveOwner()` and `viewSalesReports` Gate (AppServiceProvider); both dashboard widgets use the Gate, and `canAccessPanel`, `ManageShop` and `ReceiveStock` use `isActiveOwner()` (closes 7.2 security Low 5). Owner gate in `canView()`, `mount()` and the records closure. Tests: 30 in `tests/Feature/Admin/TopProductsWidgetTest.php`, plus `tests/Feature/Models/UserTest.php`, `tests/Feature/Support/ShopPeriodTest.php`, `tests/Unit/Enums/DateRangePresetTest.php` and a Last 7 days row in `SaleResourceListTest`.
+>
+> User decisions (2026-11-23): Last 7 days is a shared preset (Sales history gains it, placed after This week); one shared active-Owner rule used everywhere; default period Last 7 days, not persisted; filter always visible with instant apply; half width so 7.4 can sit beside it; no rank column; security fix pass: data-guard test (Low 1) and the Gate PHPDoc note (Info 3); the tampered-filter 500 (Low 2) accepted.
+>
+> Carry-overs: Security Low 2 (accepted): a malformed `tableFilters.period` shape (array value or scalar) throws a 500 inside Filament before app code runs; only the logged-in Owner can send it, nothing is persisted or shown. Never create a spatie permission named `viewSalesReports` (Gate::before would bypass the active check). Until 7.4 lands the widget stands alone on its row. 10-row limit asserted via `getTableRecords()` (`assertCountTableRecords()` does not work with non-paginated custom records). Inherited: 6.4 duplicate-refund Medium (a duplicate refund skews the ranking), admin pages not `no-store` (back button after logout can show profit), `ShopContext::timezone()` silent UTC fallback, `AppServiceProvider` production-only password rule uncovered (pre-existing). Not checked: MySQL (SQLite only); the half-width layout at 360 px in a browser. 7 PHPStan errors remain in phase 3.5 files.
 
 - Table widget with a period filter (Today, Last 7 days, This month); top 10; columns: product, qty, revenue, profit
 
 **Tests** (`tests/Feature/Admin/TopProductsWidgetTest.php`):
 
-- [ ] Shows products ordered by quantity for the selected period
-- [ ] Changing the period changes the results
+- [x] Shows products ordered by quantity for the selected period
+- [x] Changing the period changes the results
 
 ### Phase 7.4: Low-Stock Widget ⬜
 
@@ -969,7 +975,7 @@ Covered by the per-model test files rather than a single `tests/Feature/Database
 | US-5.1 Threshold           | 1.4, 1.7, 2.8 ✅              |
 | US-5.2 Low-Stock Highlight | 3.4, 5.2, 7.4                 |
 | US-6.1 Today's Summary     | 7.1 ✅, 7.2 ✅                |
-| US-6.2 Top Sellers         | 7.1 ✅, 7.3                   |
+| US-6.2 Top Sellers         | 7.1 ✅, 7.3 ✅                |
 | US-6.3 Sales History       | 6.1 ✅                        |
 | US-6.4 Sale Details        | 6.2 ✅                        |
 | US-7.1 Shop Settings       | 1.7, 2.8 ✅                   |

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Enums\DateRangePreset;
-use App\Models\User;
 use App\Services\SalesReport;
 use App\Support\Money;
 use App\Support\ShopContext;
@@ -14,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 
 /**
@@ -31,9 +31,7 @@ final class TodaySummaryWidget extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        $user = auth()->user();
-
-        return $user instanceof User && $user->isOwner() && $user->is_active;
+        return Gate::allows('viewSalesReports');
     }
 
     /**
