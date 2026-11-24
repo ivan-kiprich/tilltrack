@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Products;
 
 use App\Support\Imports\ImportResult;
+use http\Exception\RuntimeException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,9 @@ final class StoreFailedImportRows
 
         $uuid = (string) Str::uuid();
         $stream = fopen('php://temp', 'r+b');
+        if (! $stream) {
+            throw new RuntimeException('Unable to open temp file');
+        }
 
         fputcsv($stream, ['row', 'errors', ...$result->columns], escape: '');
 

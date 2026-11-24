@@ -140,7 +140,7 @@ final class ImportProducts
                 continue;
             }
 
-            if (! is_int($index) || $index < 0) {
+            if ($index < 0) {
                 $errors['mapping.'.$field->value] = 'The column for '.$field->label().' is invalid.';
 
                 continue;
@@ -187,7 +187,7 @@ final class ImportProducts
                 ->all(),
         );
 
-        return $validator->errors()->all();
+        return array_values($validator->errors()->all());
     }
 
     /**
