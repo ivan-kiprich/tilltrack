@@ -214,7 +214,7 @@ export default function SalesCreate({ idempotencyKey, categories }: Props) {
                 {saleError && (
                     <div
                         role="alert"
-                        className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 md:col-span-2 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+                        className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive md:col-span-2"
                     >
                         {saleError}
                     </div>

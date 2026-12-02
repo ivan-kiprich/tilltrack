@@ -21,7 +21,7 @@ export default function SalesShow({ sale }: Props) {
             <div className="mx-auto w-full max-w-xl space-y-4 p-4">
                 <div className="flex items-start gap-3">
                     <CheckCircle2
-                        className="mt-1 size-6 shrink-0 text-green-600"
+                        className="mt-1 size-6 shrink-0 text-success"
                         aria-hidden="true"
                     />
                     <div className="min-w-0">

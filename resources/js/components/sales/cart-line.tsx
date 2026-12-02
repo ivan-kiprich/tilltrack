@@ -113,7 +113,7 @@ export function CartLine({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-sm text-red-600 dark:text-red-400"
+                    className="text-sm text-destructive"
                 >
                     {error}
                 </p>
@@ -121,7 +121,7 @@ export function CartLine({
             <p
                 role="status"
                 aria-live="polite"
-                className="min-h-4 text-xs text-amber-700 dark:text-amber-300"
+                className="min-h-4 text-xs text-warning"
             >
                 {line.notice}
             </p>

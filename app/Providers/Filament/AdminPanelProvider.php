@@ -50,6 +50,9 @@ final class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName(fn (): string => ShopContext::name())
+            ->brandLogo(fn (): View => view('filament.brand', ['name' => ShopContext::name()]))
+            ->brandLogoHeight('2rem')
+            ->favicon(fn (): string => asset('favicon.svg'))
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(Width::Full)
             ->navigationGroups(AdminNavigationGroup::class)
@@ -70,9 +73,17 @@ final class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::TOPBAR_END,
                 fn (): View => view('filament.hooks.new-sale-button'),
             )
+            // Exact shades come from resources/css/theme/tokens.css; these close matches keep Filament's text-contrast choices right.
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Blue,
+                'gray' => Color::Slate,
+                'danger' => Color::Rose,
+                'success' => Color::Green,
+                'warning' => Color::Amber,
+                'info' => Color::Sky,
             ])
+            ->font('Alan Sans')
+            ->monoFont('DM Mono')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

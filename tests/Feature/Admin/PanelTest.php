@@ -38,6 +38,13 @@ test('the panel brand and title show the shop name', function (): void {
     expect($response->getContent())->toMatch('/<title>[^<]*Corner Store/');
 });
 
+test('the panel uses the app icon as brand logo and favicon', function (): void {
+    $this->actingAs($this->owner)->get('/admin')
+        ->assertOk()
+        ->assertSee('<img src="'.asset('favicon.svg').'"', false)
+        ->assertSee('<link rel="icon" href="'.asset('favicon.svg').'"', false);
+});
+
 test('a changed shop name is reflected on the next request', function (): void {
     updateShopSettings(['shop_name' => 'First Shop']);
     $this->actingAs($this->owner)->get('/admin')->assertSee('First Shop');
