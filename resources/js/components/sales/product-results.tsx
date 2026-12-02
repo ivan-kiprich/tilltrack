@@ -11,13 +11,11 @@ import type { ProductSearchStatus } from '@/hooks/use-product-search';
 const stockBadge: Record<StockStatus, { label: string; className: string }> = {
     low: {
         label: 'Low stock',
-        className:
-            'border-transparent bg-warning/15 text-warning',
+        className: 'border-transparent bg-warning/15 text-warning',
     },
     ok: {
         label: 'In stock',
-        className:
-            'border-transparent bg-success/15 text-success',
+        className: 'border-transparent bg-success/15 text-success',
     },
 };
 

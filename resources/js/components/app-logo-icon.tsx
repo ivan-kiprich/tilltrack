@@ -40,7 +40,12 @@ export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
                 </linearGradient>
             </defs>
 
-            <rect width="512" height="512" rx="115" fill={`url(#${background})`} />
+            <rect
+                width="512"
+                height="512"
+                rx="115"
+                fill={`url(#${background})`}
+            />
 
             <path
                 d="M 142 260 L 142 150 C 142 134 156 134 156 150 L 156 168 L 166 168 L 166 146 C 166 138 172 134 180 134 L 222 134 C 230 134 236 138 236 146 L 236 226 L 200 260 Z"
@@ -63,7 +68,14 @@ export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
                 fill={fg}
             />
             <rect x="102" y="274" width="308" height="92" rx="14" fill={fg} />
-            <rect x="120" y="290" width="272" height="60" rx="6" fill="#0a1931" />
+            <rect
+                x="120"
+                y="290"
+                width="272"
+                height="60"
+                rx="6"
+                fill="#0a1931"
+            />
             <path
                 d="M 230 316 L 230 322 C 230 328 234 332 240 332 L 272 332 C 278 332 282 328 282 322 L 282 316"
                 fill="none"

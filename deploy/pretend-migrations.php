@@ -34,7 +34,7 @@ $app->make(Kernel::class)->bootstrap();
 $migrationsConfig = config('database.migrations');
 $migrationsTable = is_array($migrationsConfig) ? ($migrationsConfig['table'] ?? 'migrations') : (string) $migrationsConfig;
 
-echo "-- Generated ".date('Y-m-d H:i:s')." by deploy/pretend-migrations.php\n";
+echo '-- Generated '.date('Y-m-d H:i:s')." by deploy/pretend-migrations.php\n";
 echo "-- REVIEW BEFORE RUNNING. Data migrations that SELECT rows return nothing in pretend mode.\n\n";
 echo "SET @deploy_batch = (SELECT COALESCE(MAX(`batch`), 0) + 1 FROM `{$migrationsTable}`);\n\n";
 

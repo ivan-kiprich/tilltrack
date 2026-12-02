@@ -60,8 +60,7 @@ const rightNavItems: NavItem[] = [
     },
 ];
 
-const activeItemStyles =
-    'text-foreground dark:bg-muted';
+const activeItemStyles = 'text-foreground dark:bg-muted';
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();

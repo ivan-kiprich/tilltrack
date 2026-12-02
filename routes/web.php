@@ -9,7 +9,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SaleProductSearchController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth'])->group(function (): void {
     Route::get('dashboard', DashboardRedirectController::class)->name('dashboard');
